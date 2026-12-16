@@ -112,8 +112,8 @@
           <span class="tag"><i data-i="cube"></i>Обзор в 3D</span>
           <h2>Кухня <br />в деталях</h2>
           <p>
-            Угловая кухня с фасадами под дуб и техникой в пенале. Поверните
-            модель, чтобы рассмотреть планировку.
+            Угловая кухня с фасадами под дуб и техникой в пенале. Выберите
+            ракурс, чтобы рассмотреть детали.
           </p>
           <div id="views">
             <button class="active">Общий вид</button><button>Мойка</button
@@ -128,12 +128,14 @@
         <div class="stage">
           <div id="canvas">
             <img
-              src="/18.jpg"
-              alt="Угловая кухня с белыми фасадами и верхним рядом под дуб"
-              loading="lazy"
+              src="/kitchen-0.webp"
+              width="1440"
+              height="1080"
+              alt="3D-модель угловой кухни с белыми фасадами и верхним рядом под дуб"
+              decoding="async"
             />
           </div>
-          <div class="tools">
+          <div class="tools" hidden>
             <button aria-label="Отдалить" data-zoom="1.16">
               <i data-i="minus"></i></button
             ><button aria-label="Приблизить" data-zoom=".86">
@@ -142,7 +144,7 @@
               <i data-i="reset"></i>
             </button>
           </div>
-          <small>3D-визуализация по фото проекта</small>
+          <small role="status">3D-визуализация по фото проекта</small>
         </div>
       </section>
       <section id="about" class="section">

@@ -152,37 +152,67 @@ import "./forms.css";
 
 const viewer = $("#model"),
   caption = $(".stage small");
-let started = false;
+const host = $("#canvas"),
+  poster = host.querySelector("img"),
+  tools = $(".tools");
+const angles = [...all("#views button")];
+const original = caption.textContent;
+let selected = 0,
+  started = false,
+  live = false;
+function preview(i) {
+  selected = i;
+  poster.src = "/kitchen-" + i + ".webp";
+  poster.toggleAttribute("data-detail", i !== 0);
+  poster.alt = "3D-модель кухни · " + angles[i].textContent;
+  angles.forEach((b, j) => {
+    b.classList.toggle("active", i === j);
+    b.setAttribute("aria-pressed", i === j);
+  });
+}
+function stills() {
+  live = false;
+  tools.hidden = true;
+  host.replaceChildren(poster);
+  preview(selected);
+  angles.forEach((b) => (b.onclick = null));
+  $(".model-text p").textContent =
+    "Угловая кухня с фасадами под дуб и техникой в пенале. Выберите ракурс, чтобы рассмотреть детали.";
+  caption.textContent = "Ракурсы 3D-модели";
+}
+angles.forEach((b, i) =>
+  b.addEventListener("click", () => {
+    selected = i;
+    if (!live) preview(i);
+  }),
+);
 async function openViewer() {
   if (started) return;
   started = true;
   observer.disconnect();
-  const original = caption.textContent;
-  caption.textContent = "Загружаю 3D…";
-  const timeout = setTimeout(
-    () => (caption.textContent = "Фото проекта · 3D загружается…"),
-    4500,
-  );
+  const timer = setTimeout(() => {
+    if (!live) caption.textContent = "Ракурсы 3D-модели";
+  }, 3500);
   try {
     const kitchen = await import("./kitchen.js");
-    await kitchen.start($("#canvas"), motion.matches);
+    await kitchen.start(host, motion.matches, () => selected, stills);
+    live = true;
+    tools.hidden = false;
     caption.textContent = original;
-  } catch (error) {
-    console.warn("3D недоступно", error);
-    $("#views").hidden = true;
-    $(".tools").hidden = true;
-    caption.textContent = "Фотография проекта";
     $(".model-text p").textContent =
-      "Угловая кухня с фасадами под дуб и техникой в пенале. Не удалось загрузить 3D. Можно открыть фотографии проекта.";
+      "Угловая кухня с фасадами под дуб и техникой в пенале. Поверните модель, чтобы рассмотреть планировку.";
+  } catch (error) {
+    console.warn("Интерактивный режим недоступен", error);
+    stills();
   } finally {
-    clearTimeout(timeout);
+    clearTimeout(timer);
   }
 }
 const observer = new IntersectionObserver(
   (entries) => {
     if (entries.some((entry) => entry.isIntersecting)) openViewer();
   },
-  { rootMargin: "500px" },
+  { rootMargin: "1200px" },
 );
 if (location.hash === "#model") {
   openViewer();

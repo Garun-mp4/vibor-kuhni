@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-export async function start(host, reduced) {
+export async function start(host, reduced, selected, onLoss) {
   const renderer = new T.WebGLRenderer({
     antialias: true,
     alpha: true,
@@ -639,7 +639,7 @@ export async function start(host, reduced) {
     [0.32, 1.026, 1.31, 1.19, 0.47, 0.255],
     [3.15, 1.16, 0.55, 0.18, 0.12, 0.35],
   ];
-  let state = views[0].slice(),
+  let state = views[selected()].slice(),
     base,
     anim;
   function draw() {
@@ -669,9 +669,21 @@ export async function start(host, reduced) {
     renderer.setSize(w, h);
     draw();
   }
+  if (renderer.getContext().isContextLost())
+    throw new Error("WebGL context lost");
   resize();
+  const sizeObserver = new ResizeObserver(resize);
+  canvas.addEventListener(
+    "webglcontextlost",
+    () => {
+      cancelAnimationFrame(anim);
+      sizeObserver.disconnect();
+      onLoss();
+    },
+    { once: true },
+  );
   host.replaceChildren(canvas);
-  new ResizeObserver(resize).observe(host);
+  sizeObserver.observe(host);
   const buttons = document.querySelectorAll("#views button");
   function view(i) {
     cancelAnimationFrame(anim);

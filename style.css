@@ -909,9 +909,15 @@ dialog h2 {
 }
 #canvas img {
   object-fit: contain;
+  position: absolute;
+  inset: 0;
+  max-width: 100%;
+  pointer-events: none;
 }
 #canvas {
   border-radius: 0;
+  min-width: 0;
+  isolation: isolate;
 }
 .stage small {
   color: #626267;
@@ -921,15 +927,15 @@ dialog h2 {
 @media (min-width: 941px) {
   #model {
     min-height: 96svh;
-    grid-template-columns: 32% 1fr;
-    gap: 0;
+    grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
+    gap: 1.65vw;
     padding: 2vw 0 2vw var(--pad);
   }
   .stage {
     height: clamp(620px, 92svh, 74vw);
   }
   #canvas {
-    inset: 0 0 42px -2vw;
+    inset: 0 0 54px;
   }
   .tools {
     right: var(--pad);
@@ -981,4 +987,18 @@ dialog h2 {
     max-width: 120px;
     bottom: 12px;
   }
+}
+
+#canvas canvas {
+  position: absolute;
+  inset: 0;
+  max-width: 100%;
+  max-height: 100%;
+}
+#canvas img[data-detail] {
+  border-radius: 0;
+  mask-image:
+    linear-gradient(to right, transparent, #000 6%, #000 94%, transparent),
+    linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
+  mask-composite: intersect;
 }
