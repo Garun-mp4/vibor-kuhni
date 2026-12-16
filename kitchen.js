@@ -18,8 +18,8 @@ export async function start(host, reduced) {
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   const loader = new T.TextureLoader();
-  const [tex, wood, parquet, marble] = await Promise.all(
-    ["oak_veneer_01", "natural_walnut_veneer", "wood_floor", "marble_01"].map(
+  const [tex, wood, marble] = await Promise.all(
+    ["oak_veneer_01", "natural_walnut_veneer", "marble_01"].map(
       async (name) => {
         const texture = await loader.loadAsync("/" + name + ".webp");
         texture.colorSpace = T.SRGBColorSpace;
@@ -34,7 +34,7 @@ export async function start(host, reduced) {
   );
   marble.offset.set(0.025, 0.025);
   marble.repeat.set(0.2, 0.2);
-  parquet.repeat.set(6, 6);
+
   // Prefilter a small indoor environment once for metal and appliance reflections.
   const room = new RoomEnvironment(),
     pmrem = new T.PMREMGenerator(renderer);
@@ -54,11 +54,7 @@ export async function start(host, reduced) {
     black = mat(0x101112, 0.23, 0.32),
     steel = mat(0xa7a6a4, 0.25, 0.88),
     glass = mat(0x17181a, 0.1, 0.53),
-    tile = mat(0x979281, 0.4),
-    wall = mat(0xd9cdbb),
-    floorMat = mat(0xdad7d5, 0.55, 0, parquet);
-  floorMat.bumpMap = parquet;
-  floorMat.bumpScale = 0.002;
+    tile = mat(0x979281, 0.4);
   oak.bumpMap = tex;
   oak.bumpScale = 0.001;
   const light = new T.MeshBasicMaterial({ color: 0xfff4ce });
@@ -70,8 +66,7 @@ export async function start(host, reduced) {
     core,
     stone,
     tile,
-    wall,
-    floorMat,
+
     walnut,
     steel,
     glass,
@@ -263,14 +258,7 @@ export async function start(host, reduced) {
   run(false);
   run(true);
   // Inner return and tall appliance housing
-  box(wall, 4.995, 1.32, -0.055, 10, 2.64, 0.11);
-  box(wall, -0.055, 1.32, 5, 0.11, 2.64, 10);
-  box(wall, 4, 2.665, 4, 10, 0.05, 10);
-  box(cream, 5.1, 0.055, 0.018, 10, 0.11, 0.036);
-  box(cream, 0.018, 0.055, 5.1, 0.036, 0.11, 10);
-  box(oak, 4.08, 1.32, 0.298, 0.5, 2.64, 0.61);
-  for (let i = 0; i < 24; i++)
-    box(walnut, 3.842 + i * 0.021, 1.32, 0.613, 0.011, 2.64, 0.03, 0.002);
+  box(steel, 0.294, 1.323, 3.015, 0.61, 2.64, 0.008);
   box(core, 0.294, 1.32, 2.69, 0.61, 2.64, 0.65);
   for (const [y, h] of [
     [0.42, 0.82],
@@ -280,8 +268,8 @@ export async function start(host, reduced) {
   box(black, 0.641, 1.62, 2.69, 0.007, 0.28, 0.11);
   for (let j = 0; j < 3; j++)
     box(light, 0.646, 1.68 - j * 0.021, 2.69, 0.002, 0.003, 0.04);
-  box(cream, 3.5, 2.632, 0.32, 0.64, 0.016, 0.64);
-  box(core, 3.5, 1.325, 0.578, 0.639, 2.61, 0.012);
+  box(cream, 3.5, 2.64, 0.318, 0.641, 0.008, 0.636);
+  box(core, 3.5, 1.325, 0.578, 0.636, 2.61, 0.012);
 
   box(cream, 3.5, 1.32, 0.289, 0.64, 2.64, 0.578, 0.005);
   for (const [y, h] of [
@@ -592,10 +580,45 @@ export async function start(host, reduced) {
     parts.forEach((g) => g.dispose());
   }
   batches.clear();
-  const floor = new T.Mesh(new T.PlaneGeometry(24, 24), floorMat);
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
-  scene.add(floor);
+  // Only shadows are visible on the transparent ground.
+  const ground = new T.Mesh(
+    new T.PlaneGeometry(28, 28),
+    new T.ShadowMaterial({
+      opacity: 0.115,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+  const contact = document.createElement("canvas");
+  contact.width = contact.height = 128;
+  const ctx2 = contact.getContext("2d");
+  const grad = ctx2.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, "#391c0f55");
+  grad.addColorStop(0.55, "#391c0f28");
+  grad.addColorStop(1, "#391c0f00");
+  ctx2.fillStyle = grad;
+  ctx2.fillRect(0, 0, 128, 128);
+  const shade = new T.MeshBasicMaterial({
+    map: new T.CanvasTexture(contact),
+    transparent: true,
+    depthWrite: false,
+  });
+  function shadow(x, z, w, d) {
+    const patch = new T.Mesh(new T.PlaneGeometry(w, d), shade);
+    patch.rotation.x = -Math.PI / 2;
+    patch.position.set(x, 0.001, z);
+    scene.add(patch);
+  }
+  shadow(1.95, 0.32, 5.4, 1.27);
+  shadow(0.32, 1.55, 1.34, 4.2);
+  shadow(2.28, 1.96, 1.34, 1.34);
+  for (const sign of [-1, 1])
+    for (const a of [-1, 1])
+      for (const b of [-1, 1])
+        shadow(2.28 + sign * 0.725 + a * 0.166, 1.96 + b * 0.166, 0.24, 0.24);
   const sun = new T.DirectionalLight(0xffedda, 1.51);
   sun.position.set(6, 5, 6);
   sun.castShadow = true;
@@ -611,12 +634,10 @@ export async function start(host, reduced) {
   sun.shadow.normalBias = 0.005;
   sun.shadow.radius = 4;
   scene.add(sun, new T.HemisphereLight(0xfffaff, 0xded8d2, 0.94));
-  // Open the ceiling to the key light but keep it visible to the camera.
-  for (const o of scene.children) if (o.material === wall) o.castShadow = false;
   const views = [
-    [1.97, 1.245, 0.97, 0.455, 0.096, 1],
-    [0.32, 1.026, 1.31, 1.19, 0.47, 0.36],
-    [3.15, 1.16, 0.55, 0.18, 0.12, 0.48],
+    [1.75, 1.24, 1.32, 0.55, 0.36, 1],
+    [0.32, 1.026, 1.31, 1.19, 0.47, 0.255],
+    [3.15, 1.16, 0.55, 0.18, 0.12, 0.35],
   ];
   let state = views[0].slice(),
     base,
@@ -628,7 +649,7 @@ export async function start(host, reduced) {
       y + base * r * Math.sin(b),
       z + base * r * Math.cos(a) * Math.cos(b),
     );
-    camera.position.y = Math.min(camera.position.y, 2.53);
+
     camera.position.x = Math.max(camera.position.x, 0.75);
     camera.position.z = Math.max(camera.position.z, 0.76);
     const distance = Math.hypot(
@@ -642,7 +663,7 @@ export async function start(host, reduced) {
   function resize() {
     const w = host.clientWidth,
       h = host.clientHeight;
-    base = Math.max(5.16, 6.85 / (w / h));
+    base = Math.max(7.55, 10.05 / (w / h));
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
@@ -678,7 +699,7 @@ export async function start(host, reduced) {
         cancelAnimationFrame(anim);
         state[5] = T.MathUtils.clamp(
           state[5] * Number(b.dataset.zoom),
-          0.32,
+          0.2,
           1.42,
         );
         draw();

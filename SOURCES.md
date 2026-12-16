@@ -4,7 +4,7 @@
 
 ## Материалы
 
-[Карточка и отзывы на Яндекс Картах](https://yandex.ru/maps/org/vybor_kukhni/103285285782/reviews/). Проект со светлым низом и верхними фасадами под дуб взят из отзыва Arina Ponkratova от 29 мая 2023 года. Размеры модели оценочные, обеденная группа добавлена для масштаба. Видео и обложки созданы на основе отдельной интерьерной визуализации. Тексты отзывов сокращены и пересказаны. Это статический снимок, автоматической синхронизации нет.
+[Карточка и отзывы на Яндекс Картах](https://yandex.ru/maps/org/vybor_kukhni/103285285782/reviews/). Проект со светлым низом и верхними фасадами под дуб взят из отзыва Arina Ponkratova от 29 мая 2023 года. Размеры модели оценочные, обеденная группа добавлена для масштаба. Видео и обложки созданы на основе отдельной интерьерной визуализации. Рейтинг и лента отзывов загружаются напрямую в виджетах Яндекс Карт.
 
 - [0.jpg](https://avatars.mds.yandex.net/get-altay/14377326/2a000001955b790096dfad53a5e60f5acedc/XXL_height)
 - [1.jpg](https://avatars.mds.yandex.net/get-altay/15017195/2a000001955b78f1fc46db0face47b14bdba/XXL_height)
@@ -28,4 +28,4 @@ Node.js 22.12+, npm ci, npm run dev. Для Vercel используется Vite
 
 ## Материалы 3D-сцены
 
-Текстуры Poly Haven, CC0 — [дуб](https://polyhaven.com/a/oak_veneer_01), [орех](https://polyhaven.com/a/natural_walnut_veneer), [паркет](https://polyhaven.com/a/wood_floor), [камень](https://polyhaven.com/a/marble_01). Диффузные карты 1K сжаты в WebP.
+Текстуры Poly Haven, CC0 — [дуб](https://polyhaven.com/a/oak_veneer_01), [орех](https://polyhaven.com/a/natural_walnut_veneer), [камень](https://polyhaven.com/a/marble_01). Диффузные карты 1K сжаты в WebP.

@@ -444,7 +444,6 @@ dialog p {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: 24px;
 }
 canvas {
   display: block;
@@ -482,25 +481,6 @@ canvas:active {
 }
 #about button {
   margin-top: 12px;
-}
-#quotes article {
-  background: white;
-  border-radius: 24px;
-  padding: clamp(24px, 2.5vw, 56px);
-  display: flex;
-  flex-direction: column;
-}
-time,
-article small {
-  font-size: 14px;
-  color: #69696c;
-}
-article p {
-  margin: 24px 0 32px;
-  font-size: clamp(17px, 1.3vw, 23px);
-}
-article small {
-  margin-top: auto;
 }
 #contact {
   padding: 9vw var(--pad) 0;
@@ -895,17 +875,110 @@ dialog h2 {
     font-size: 12px;
   }
 }
+
+#reviews {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 6vw;
+  padding-block: 6vw;
+}
+#reviews iframe {
+  display: block;
+  border: 0;
+}
+.review-feed {
+  width: 100%;
+  height: clamp(580px, 78svh, 840px);
+  border-radius: 24px;
+  background: white;
+}
+.feedback-intro h2 {
+  margin: 28px 0 20px;
+}
+.feedback-intro p {
+  font-size: clamp(17px, 1.35vw, 22px);
+  max-width: 24em;
+  color: #535358;
+  margin-bottom: 32px;
+}
+.feedback-intro .link {
+  display: flex;
+  width: fit-content;
+  margin-top: 12px;
+}
+#canvas img {
+  object-fit: contain;
+}
+#canvas {
+  border-radius: 0;
+}
 .stage small {
-  background: #161310ab;
-  color: white;
-  bottom: 15px;
-  left: 15px;
-  border-radius: 20px;
-  padding: 5px 12px;
+  color: #626267;
+  background: none;
   pointer-events: none;
 }
-@media (max-width: 1060px) {
+@media (min-width: 941px) {
+  #model {
+    min-height: 96svh;
+    grid-template-columns: 32% 1fr;
+    gap: 0;
+    padding: 2vw 0 2vw var(--pad);
+  }
+  .stage {
+    height: clamp(620px, 92svh, 74vw);
+  }
+  #canvas {
+    inset: 0 0 42px -2vw;
+  }
+  .tools {
+    right: var(--pad);
+    bottom: 4px;
+  }
   .stage small {
-    bottom: 68px;
+    bottom: 18px;
+    left: 2vw;
+  }
+}
+@media (max-width: 940px) {
+  #reviews {
+    grid-template-columns: 1fr;
+    padding-block: 68px;
+  }
+  .review-feed {
+    height: clamp(520px, 72svh, 740px);
+  }
+  .feedback-intro h2 {
+    margin-top: 20px;
+  }
+  #model h2 {
+    max-width: none;
+  }
+  #model h2 br {
+    display: none;
+  }
+  #model h2 {
+    word-spacing: normal;
+  }
+  .stage {
+    height: calc(80vw + 60px);
+    margin: 0 calc(-1 * var(--pad));
+  }
+  #canvas {
+    inset: 0 0 58px;
+  }
+  .stage small {
+    bottom: 22px;
+    left: var(--pad);
+  }
+  .tools {
+    bottom: 6px;
+    right: var(--pad);
+  }
+}
+@media (max-width: 390px) {
+  .stage small {
+    max-width: 120px;
+    bottom: 12px;
   }
 }
