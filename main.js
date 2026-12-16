@@ -1,4 +1,4 @@
-import "@fontsource-variable/manrope/index.css";
+import "@fontsource-variable/inter/index.css";
 
 import "./style.css";
 
@@ -50,7 +50,7 @@ const portrait = matchMedia("(max-width:700px)");
 let autoplay = !motion.matches && !navigator.connection?.saveData,
   visible = true;
 function loadFilm() {
-  const url = portrait.matches ? "/portrait" : "/hero";
+  const url = portrait.matches ? "/studio-mobile" : "/studio";
   video.poster = url + ".webp";
   video.src = url + ".mp4";
   video.muted = true;
@@ -75,9 +75,15 @@ for (const ev of ["play", "pause"])
     );
   });
 video.ontimeupdate = () => {
-  $(".track b").style.transform = "scaleX(" + video.currentTime / 14 + ")";
+  const duration = Number.isFinite(video.duration) ? video.duration : 20;
+  $(".track b").style.transform =
+    "scaleX(" + video.currentTime / duration + ")";
   $("#time").textContent =
-    "00:" + String(Math.ceil(14 - video.currentTime)).padStart(2, "0");
+    "00:" +
+    String(Math.ceil(Math.max(0, duration - video.currentTime))).padStart(
+      2,
+      "0",
+    );
 };
 document.addEventListener("visibilitychange", play);
 all("dialog").forEach((d) =>
@@ -96,6 +102,7 @@ const works = [
   ["Тёплый дуб", "Угловая кухня", [18, 17]],
   ["Мягкий графит", "Кухня с чёрной мойкой", [8, 7]],
   ["Светлый ясень", "Прямая кухня", [9, 10]],
+  ["Светлое дерево", "Кухня с фартуком под мрамор", [16, 15]],
   ["Песочный глянец", "Кухня с пеналом", [0, 1, 2]],
   ["Пудровый оттенок", "Кухня с обеденной зоной", [21, 20]],
 ];

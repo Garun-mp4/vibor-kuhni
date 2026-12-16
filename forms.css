@@ -8,8 +8,8 @@
   align-items: center;
 }
 .quick {
-  border: 1px solid #ffffff73;
-  background: #211e1a70;
+  border: 1px solid #ffffff65;
+  background: #17171780;
   backdrop-filter: blur(20px);
   border-radius: 60px;
   padding: 5px;
@@ -41,13 +41,13 @@ input[type="tel"] {
   color: #ffffffe3;
 }
 .quick .pill {
-  min-height: 51px;
+  min-height: 48px;
 }
 .under {
   gap: 26px;
   margin-top: 12px;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .under > * {
   min-height: 44px;
