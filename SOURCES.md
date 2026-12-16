@@ -1,0 +1,27 @@
+# Выбор кухни
+
+Демонстрационная страница, закрытая от индексации через robots. Публичный URL доступен без авторизации.
+
+## Материалы
+
+[Карточка и отзывы на Яндекс Картах](https://yandex.ru/maps/org/vybor_kukhni/103285285782/reviews/). Проект со светлым низом и верхними фасадами под дуб взят из отзыва Arina Ponkratova от 29 мая 2023 года. Размеры модели оценочные, обеденная группа добавлена для масштаба. Видео и обложки созданы на основе отдельной интерьерной визуализации. Тексты отзывов сокращены и пересказаны. Это статический снимок, автоматической синхронизации нет.
+
+- [0.jpg](https://avatars.mds.yandex.net/get-altay/14377326/2a000001955b790096dfad53a5e60f5acedc/XXL_height)
+- [1.jpg](https://avatars.mds.yandex.net/get-altay/15017195/2a000001955b78f1fc46db0face47b14bdba/XXL_height)
+- [2.jpg](https://avatars.mds.yandex.net/get-altay/15153151/2a000001955b78ed7555fc3c6d54a94fcfd8/XXL_height)
+- [7.jpg](https://avatars.mds.yandex.net/get-altay/13941727/2a000001924e54d52762b143a645deeed25f/XXL_height)
+- [8.jpg](https://avatars.mds.yandex.net/get-altay/14402904/2a000001924e54d79c6ab10ac0a12b41709d/XXL_height)
+- [9.jpg](https://avatars.mds.yandex.net/get-altay/10141118/2a0000018a7dbe622973c5a4fa4ee5dbee80/XXL_height)
+- [10.jpg](https://avatars.mds.yandex.net/get-altay/9770129/2a0000018a7dbe61e5a9d9d18ccfefc95ca4/XXL_height)
+- [17.jpg](https://avatars.mds.yandex.net/get-altay/1005628/2a0000018867f24ddddc185736cca4006284/XXL_height)
+- [18.jpg](https://avatars.mds.yandex.net/get-altay/927353/2a0000018867f22b2fbb2af0df32030c767b/XXL_height)
+- [20.jpg](https://avatars.mds.yandex.net/get-altay/8075227/2a0000018877c6418cc607a81f48487f1871/XXL_height)
+- [21.jpg](https://avatars.mds.yandex.net/get-altay/7981565/2a0000018877c6435ebacfbd8effe36fd4d9/XXL_height)
+
+## Перед коммерческим запуском
+
+Согласовать фотографии, права, тексты, контакты и расценки. В calculator.js заданы условные ставки за метр, надбавка за угол и разброс ±10%. Телефоны из форм не отправляются и не сохраняются. Ссылки tel и WhatsApp действующие. Подключить обработчик заявок и согласовать работу с персональными данными до включения сбора.
+
+## Разработка
+
+Node.js 22.12+, npm ci, npm run dev. Для Vercel используется Vite, сборка npm run build, каталог dist.

@@ -1,0 +1,196 @@
+import "@fontsource-variable/manrope/index.css";
+
+import "./style.css";
+
+const $ = (s) => document.querySelector(s),
+  all = (s) => document.querySelectorAll(s);
+const icons = {
+  calc: "M5 2h14a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1M8 7h8M8 12h.2M12 12h.2M16 12h.2M8 17h.2M12 17h.2M16 17h.2",
+  up: "M5 19 19 5M5 5h14v14",
+  down: "M12 3v18m-7-7 7 7 7-7",
+  phone: "M6 3H4Q1 3 3 10T14 21q7 2 7-1v-3l-5-3-3 2q-4-2-5-5l2-3-3-5Z",
+  pin: "M19 10q0 5-7 12Q5 15 5 10a7 7 0 1 1 14 0M14.4 10a2.4 2.4 0 1 1-4.8 0 2.4 2.4 0 1 1 4.8 0",
+  cube: "M2.8 7 12 2l9.2 5v10L12 22l-9.2-5zM3 7l9 5 9-5M12 12v10",
+  play: "M7 5v14l11-7z",
+  pause: "M8 5h2v14H8zM14 5h2v14h-2z",
+  left: "M15 5l-7 7 7 7",
+  right: "M9 5l7 7-7 7",
+  close: "M5 5l14 14m0-14L5 19",
+  plus: "M4 12h16M12 4v16",
+  minus: "M4 12h16",
+  reset: "M4 4v6h6M4 10a8.3 8.3 0 1 1 .6 6",
+};
+const icon = (n) =>
+  `<svg viewBox="0 0 24 24" aria-hidden="true" fill="${["play", "pause"].includes(n) ? "currentColor" : "none"}" stroke="currentColor" stroke-width="${n === "pause" ? 1 : 1.7}" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[n]}"/></svg>`;
+all("[data-i]").forEach((i) => (i.innerHTML = icon(i.dataset.i)));
+all(".contacts").forEach(
+  (el) =>
+    (el.innerHTML = `<a class="pill white" href="https://wa.me/79774964242?text=Здравствуйте!%20Хочу%20обсудить%20проект%20мебели." target="_blank" rel="noopener">Написать в WhatsApp ${icon("up")}</a><a href="tel:+79774964242" class="pill glass">${icon("phone")} +7 977 496-42-42</a>`),
+);
+const burger = $("#burger");
+function menu(open) {
+  burger.setAttribute("aria-expanded", open);
+  $("header").classList.toggle("open", open);
+}
+burger.onclick = () => menu(burger.getAttribute("aria-expanded") !== "true");
+document.addEventListener("click", (e) => {
+  if (!burger.contains(e.target)) menu(false);
+});
+all("[data-talk]").forEach((b) => (b.onclick = () => $("#talk").showModal()));
+all("dialog").forEach((d) => {
+  d.querySelector(".close").onclick = () => d.close();
+  d.onclick = (e) => {
+    if (e.target === d) d.close();
+  };
+});
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
+const video = $("video"),
+  player = $("#player");
+const portrait = matchMedia("(max-width:700px)");
+let autoplay = !motion.matches && !navigator.connection?.saveData,
+  visible = true;
+function loadFilm() {
+  const url = portrait.matches ? "/portrait" : "/hero";
+  video.poster = url + ".webp";
+  video.src = url + ".mp4";
+  video.muted = true;
+  play();
+}
+function play() {
+  if (autoplay && visible && !document.hidden && !$("dialog[open]"))
+    video.play().catch(() => {});
+  else video.pause();
+}
+portrait.onchange = loadFilm;
+player.onclick = () => {
+  autoplay = video.paused;
+  play();
+};
+for (const ev of ["play", "pause"])
+  video.addEventListener(ev, () => {
+    player.querySelector("i").innerHTML = icon(video.paused ? "play" : "pause");
+    player.setAttribute(
+      "aria-label",
+      video.paused ? "Воспроизвести видео" : "Пауза",
+    );
+  });
+video.ontimeupdate = () => {
+  $(".track b").style.transform = "scaleX(" + video.currentTime / 14 + ")";
+  $("#time").textContent =
+    "00:" + String(Math.ceil(14 - video.currentTime)).padStart(2, "0");
+};
+document.addEventListener("visibilitychange", play);
+all("dialog").forEach((d) =>
+  new MutationObserver(play).observe(d, {
+    attributes: true,
+    attributeFilter: ["open"],
+  }),
+);
+new IntersectionObserver(([e]) => {
+  visible = e.isIntersecting;
+  play();
+}).observe($(".hero"));
+loadFilm();
+
+const works = [
+  ["Тёплый дуб", "Угловая кухня", [18, 17]],
+  ["Мягкий графит", "Кухня с чёрной мойкой", [8, 7]],
+  ["Светлый ясень", "Прямая кухня", [9, 10]],
+  ["Песочный глянец", "Кухня с пеналом", [0, 1, 2]],
+  ["Пудровый оттенок", "Кухня с обеденной зоной", [21, 20]],
+];
+const gallery = $("#gallery");
+let group, frame;
+function show(step = 0) {
+  const [name, , photos] = works[group];
+  frame = (frame + step + photos.length) % photos.length;
+  gallery.querySelector("img").src = "/" + photos[frame] + ".jpg";
+  gallery.querySelector("img").alt = name;
+  gallery.querySelector("span").textContent =
+    name + " · " + (frame + 1) + " / " + photos.length;
+}
+function openWork(i) {
+  group = i;
+  frame = 0;
+  show();
+  gallery.showModal();
+}
+$("#origin").onclick = () => openWork(0);
+gallery.querySelector("div button").onclick = () => show(-1);
+gallery.querySelector("div button:last-child").onclick = () => show(1);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") menu(false);
+  if (gallery.open && ["ArrowLeft", "ArrowRight"].includes(e.key))
+    show(e.key === "ArrowRight" ? 1 : -1);
+});
+works.forEach(([name, desc, photos], i) => {
+  const button = document.createElement("button");
+  button.innerHTML = `<div><img loading="lazy" src="/${photos[0]}.jpg" alt="${desc}"><span class="circle">${icon("plus")}</span></div><strong>${name}</strong>${desc}`;
+  button.onclick = () => openWork(i);
+  $("#works").append(button);
+});
+const quotes = [
+  [
+    "Ольга",
+    "3 марта 2025",
+    "Хотелось спланировать кухню с удобным хранением и большой рабочей зоной. Со Светланой всё получилось, сборщики отрегулировали механизмы до миллиметра.",
+  ],
+  [
+    "Ирина",
+    "30 марта 2024",
+    "Заказала кухню и встроенный шкаф. Светлана помогла с выбором и просчитала все детали. Обе конструкции идеально встали на свои места.",
+  ],
+  [
+    "Мария",
+    "31 января 2024",
+    "Работать со Светланой и её командой было приятно на каждом этапе. Кухня радует каждый день, а цена оказалась ниже, чем у соседей.",
+  ],
+  [
+    "Дима",
+    "2 октября 2024",
+    "Кухня получилась качественной, хотя со сроками была небольшая задержка.",
+  ],
+];
+$("#quotes").innerHTML = quotes
+  .map(
+    ([name, date, t]) =>
+      `<article><strong>${name}</strong><time>${date}</time><p>${t}</p><small>По отзыву на Яндекс Картах</small></article>`,
+  )
+  .join("");
+all(".arrows").forEach((el) => {
+  const rail = $("#" + el.dataset.row);
+  el.innerHTML = `<button class="circle" aria-label="Назад">${icon("left")}</button><button class="circle" aria-label="Вперёд">${icon("right")}</button>`;
+  const [prev, next] = el.children;
+  const update = () => {
+    prev.disabled = rail.scrollLeft <= 1;
+    next.disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 2;
+  };
+  const move = (sign) =>
+    rail.scrollBy({
+      left: sign * (rail.children[1].offsetLeft - rail.children[0].offsetLeft),
+      behavior: motion.matches ? "instant" : "smooth",
+    });
+  prev.onclick = () => move(-1);
+  next.onclick = () => move(1);
+  rail.onscroll = update;
+  new ResizeObserver(update).observe(rail);
+});
+new IntersectionObserver(
+  ([e], observer) => {
+    if (!e.isIntersecting) return;
+    observer.disconnect();
+    import("./kitchen.js")
+      .then((m) => m.start($("#canvas"), motion.matches))
+      .catch(() => {
+        $("#views").hidden = true;
+        $(".tools").hidden = true;
+        $(".stage small").textContent = "Фотография проекта";
+        $(".model-text p").textContent =
+          "Угловая кухня с фасадами под дуб и техникой в пенале. Для 3D-обзора нужен браузер с WebGL 2.";
+      });
+  },
+  { rootMargin: "500px" },
+).observe($("#model"));
+
+import "./calculator.js";
+import "./forms.css";

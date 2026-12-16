@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#201d19" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Выбор кухни — кухни и мебель на заказ в Москве</title>
+    <meta
+      name="description"
+      content="Светлана, дизайнер мебели в Москве. Проектирую кухни, шкафы и мебель для всего дома. Посмотрите готовые работы и обсудите свой проект."
+    />
+    <link rel="icon" href="/mark.svg" />
+    <link
+      rel="preload"
+      href="/hero.webp"
+      as="image"
+      media="(min-width:701px)"
+    />
+    <link
+      rel="preload"
+      href="/portrait.webp"
+      as="image"
+      media="(max-width:700px)"
+    />
+    <script type="module" src="/main.js"></script>
+  </head>
+  <body>
+    <main>
+      <section class="hero" id="home">
+        <video muted playsinline loop preload="none" aria-hidden="true"></video>
+        <header>
+          <a href="#home" class="brand"
+            ><img width="40" height="40" src="/mark.svg" alt="" />Выбор кухни</a
+          >
+          <nav id="menu">
+            <a href="#projects">Проекты</a><a href="#model">Кухня в 3D</a
+            ><button data-calc>Калькулятор</button><a href="#reviews">Отзывы</a
+            ><a href="#contact">Контакты</a>
+          </nav>
+          <a
+            href="tel:+79774964242"
+            class="tel"
+            aria-label="Позвонить +7 977 496-42-42"
+            ><i data-i="phone"></i><span>+7 977 496-42-42</span></a
+          >
+          <button
+            id="burger"
+            aria-controls="menu"
+            aria-expanded="false"
+            aria-label="Меню"
+          >
+            <span></span><span></span>
+          </button>
+        </header>
+        <div class="intro">
+          <div class="city"><i data-i="pin"></i>Москва · Мебель на заказ</div>
+          <h1>Кухня, где всё<br />под рукой</h1>
+          <p>
+            Спроектирую кухню под ваши размеры и&nbsp;бюджет. По&nbsp;телефону
+            обсудим планировку и&nbsp;материалы.
+          </p>
+          <form class="quick" novalidate>
+            <label
+              ><i data-i="phone"></i
+              ><input
+                aria-label="Ваш телефон"
+                type="tel"
+                inputmode="tel"
+                autocomplete="tel"
+                placeholder="Ваш телефон"
+                maxlength="24"
+                required
+            /></label>
+            <button class="pill white">
+              Заказать звонок<i data-i="up"></i>
+            </button>
+          </form>
+          <div class="under">
+            <button data-calc><i data-i="calc"></i>Рассчитать кухню</button
+            ><a href="#model"><i data-i="cube"></i>Смотреть в 3D</a>
+          </div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="hero-foot">
+          <button id="player" aria-label="Воспроизвести видео">
+            <span class="circle"><i data-i="play"></i></span
+            ><span class="track"><b></b></span><span id="time">00:14</span>
+          </button>
+          <a href="#projects">Смотреть проекты<i data-i="down"></i></a>
+        </div>
+      </section>
+      <section class="section" id="projects">
+        <div class="head">
+          <h2>Готовые проекты</h2>
+          <div class="arrows" data-row="works"></div>
+        </div>
+        <div class="rail" id="works"></div>
+        <a
+          class="link"
+          href="https://yandex.ru/maps/org/vybor_kukhni/103285285782/gallery/"
+          target="_blank"
+          rel="noopener"
+          >Все фото на Яндекс Картах<i data-i="up"></i
+        ></a>
+      </section>
+      <section id="model">
+        <div class="model-text">
+          <span class="tag"><i data-i="cube"></i>Обзор в 3D</span>
+          <h2>Кухня<br />в деталях</h2>
+          <p>
+            Угловая кухня с фасадами под дуб и техникой в пенале. Поверните
+            модель, чтобы рассмотреть планировку.
+          </p>
+          <div id="views">
+            <button class="active">Общий вид</button><button>Мойка</button
+            ><button>Техника</button>
+          </div>
+          <button class="link" id="origin">
+            Посмотреть фото кухни<i data-i="up"></i></button
+          ><br /><button data-calc class="pill dark">
+            <i data-i="calc"></i>Рассчитать кухню
+          </button>
+        </div>
+        <div class="stage">
+          <div id="canvas">
+            <img
+              src="/18.jpg"
+              alt="Угловая кухня с белыми фасадами и верхним рядом под дуб"
+              loading="lazy"
+            />
+          </div>
+          <div class="tools">
+            <button aria-label="Отдалить" data-zoom="1.16">
+              <i data-i="minus"></i></button
+            ><button aria-label="Приблизить" data-zoom=".86">
+              <i data-i="plus"></i></button
+            ><button aria-label="Исходный вид" id="reset">
+              <i data-i="reset"></i>
+            </button>
+          </div>
+          <small>3D-визуализация по фото проекта</small>
+        </div>
+      </section>
+      <section id="about" class="section">
+        <img
+          src="/7.jpg"
+          loading="lazy"
+          alt="Чёрная мойка в компактной угловой кухне"
+        />
+        <div>
+          <h2>Я Светлана,<br />дизайнер мебели</h2>
+          <p>
+            Где удобнее готовить вдвоём? Куда убрать кофемашину? С таких
+            вопросов я начинаю проект. Кроме кухонь, проектирую шкафы и другую
+            мебель для дома.
+          </p>
+          <details>
+            <summary>Как узнать стоимость?</summary>
+            <p>
+              Обсудим размеры, материалы и наполнение шкафов. Я помогу подобрать
+              фурнитуру и фасады с учётом вашего бюджета.
+            </p>
+          </details>
+          <details>
+            <summary>Нужны ли точные замеры?</summary>
+            <p>
+              Для первого разговора хватит фото и примерных размеров. Если у вас
+              есть план квартиры, можно начать с него.
+            </p>
+          </details>
+          <details>
+            <summary>Кто изготовит мебель?</summary>
+            <p>
+              Дизайн-проект я разрабатываю лично. За изготовление отвечают
+              фабрики, с которыми я сотрудничаю.
+            </p>
+          </details>
+          <button data-talk class="pill dark">
+            Обсудить проект<i data-i="up"></i>
+          </button>
+        </div>
+      </section>
+      <section class="section" id="reviews">
+        <div class="head">
+          <h2>Отзывы клиентов</h2>
+          <div class="arrows" data-row="quotes"></div>
+        </div>
+        <div class="rail" id="quotes"></div>
+        <a
+          class="link"
+          href="https://yandex.ru/maps/org/vybor_kukhni/103285285782/reviews/"
+          target="_blank"
+          rel="noopener"
+          >Все отзывы на Яндекс Картах<i data-i="up"></i
+        ></a>
+      </section>
+      <section id="contact">
+        <div>
+          <h2>Обсудим ваш проект?</h2>
+          <p>
+            Расскажите, какая мебель вам нужна. Если есть размеры или&nbsp;фото
+            помещения, приложите их к сообщению.
+          </p>
+          <div class="buttons contacts"></div>
+        </div>
+        <footer>
+          <a href="#home" class="brand"
+            ><img width="36" height="36" src="/mark.svg" alt="" />Выбор кухни</a
+          ><span>Москва</span><a href="#home">Наверх<i data-i="up"></i></a>
+        </footer>
+      </section>
+    </main>
+    <dialog id="talk">
+      <button class="close circle" aria-label="Закрыть">
+        <i data-i="close"></i>
+      </button>
+      <h2>Обсудим проект</h2>
+      <p>
+        Напишите мне в WhatsApp или позвоните. Для начала достаточно рассказать,
+        какую мебель вы хотите и для какой комнаты.
+      </p>
+      <div class="contacts"></div>
+    </dialog>
+    <dialog id="gallery">
+      <button class="close circle" aria-label="Закрыть">
+        <i data-i="close"></i></button
+      ><img alt="" />
+      <div>
+        <button class="circle" aria-label="Предыдущее фото">
+          <i data-i="left"></i></button
+        ><span></span
+        ><button class="circle" aria-label="Следующее фото">
+          <i data-i="right"></i>
+        </button>
+      </div>
+    </dialog>
+    <dialog id="calc" aria-labelledby="calc-title">
+      <button class="close circle" aria-label="Закрыть">
+        <i data-i="close"></i>
+      </button>
+      <h2 id="calc-title">Стоимость кухни</h2>
+      <form novalidate>
+        <fieldset>
+          <legend>Планировка</legend>
+          <div class="choices plans">
+            <label
+              ><input type="radio" name="plan" value="0" checked /><svg
+                viewBox="0 0 42 24"
+              >
+                <path d="M3 11H39" /></svg
+              >Прямая</label
+            >
+            <label
+              ><input type="radio" name="plan" value="1" /><svg
+                viewBox="0 0 42 24"
+              >
+                <path d="M6 22V5H39" /></svg
+              >Угловая</label
+            >
+            <label
+              ><input type="radio" name="plan" value="2" /><svg
+                viewBox="0 0 42 24"
+              >
+                <path d="M6 22V5H36V22" /></svg
+              >П-образная</label
+            >
+          </div>
+        </fieldset>
+        <div class="measure">
+          <label for="meters">Длина кухни</label
+          ><output id="length" for="meters"></output>
+        </div>
+        <input id="meters" type="range" min="1.5" max="6" step=".1" value="3" />
+        <small id="hint"></small>
+        <fieldset>
+          <legend>Фасады</legend>
+          <div class="choices">
+            <label
+              ><input type="radio" name="finish" value="0" checked />ЛДСП</label
+            ><label><input type="radio" name="finish" value="1" />МДФ</label
+            ><label><input type="radio" name="finish" value="2" />Шпон</label>
+          </div>
+        </fieldset>
+        <div class="cost">
+          <small>Демо-расчёт · цены условные</small
+          ><output id="total" aria-live="polite"></output
+          ><small
+            >Шкафы, фасады, фурнитура и столешница. Без техники, доставки и
+            монтажа.</small
+          >
+        </div>
+        <div class="send">
+          <input
+            type="tel"
+            inputmode="tel"
+            autocomplete="tel"
+            aria-label="Телефон для заявки"
+            placeholder="Ваш телефон"
+            maxlength="24"
+            required
+          /><button class="pill dark">Оставить заявку</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </form>
+    </dialog>
+  </body>
+</html>
