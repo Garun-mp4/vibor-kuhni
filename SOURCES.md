@@ -25,3 +25,7 @@
 ## Разработка
 
 Node.js 22.12+, npm ci, npm run dev. Для Vercel используется Vite, сборка npm run build, каталог dist.
+
+## Материалы 3D-сцены
+
+Текстуры Poly Haven, CC0 — [дуб](https://polyhaven.com/a/oak_veneer_01), [орех](https://polyhaven.com/a/natural_walnut_veneer), [паркет](https://polyhaven.com/a/wood_floor), [камень](https://polyhaven.com/a/marble_01). Диффузные карты 1K сжаты в WebP.

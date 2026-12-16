@@ -181,7 +181,8 @@ new IntersectionObserver(
     observer.disconnect();
     import("./kitchen.js")
       .then((m) => m.start($("#canvas"), motion.matches))
-      .catch(() => {
+      .catch((error) => {
+        console.warn("3D недоступно", error);
         $("#views").hidden = true;
         $(".tools").hidden = true;
         $(".stage small").textContent = "Фотография проекта";
@@ -194,3 +195,10 @@ new IntersectionObserver(
 
 import "./calculator.js";
 import "./forms.css";
+
+// Dynamic project cards above the viewer can shift a deep link during layout.
+if (location.hash === "#model") {
+  requestAnimationFrame(() =>
+    $("#model").scrollIntoView({ behavior: "instant" }),
+  );
+}

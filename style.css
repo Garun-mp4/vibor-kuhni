@@ -895,3 +895,17 @@ dialog h2 {
     font-size: 12px;
   }
 }
+.stage small {
+  background: #161310ab;
+  color: white;
+  bottom: 15px;
+  left: 15px;
+  border-radius: 20px;
+  padding: 5px 12px;
+  pointer-events: none;
+}
+@media (max-width: 1060px) {
+  .stage small {
+    bottom: 68px;
+  }
+}

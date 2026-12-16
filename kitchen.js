@@ -2,7 +2,8 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-export function start(host, reduced) {
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+export async function start(host, reduced) {
   const renderer = new T.WebGLRenderer({
     antialias: true,
     alpha: true,
@@ -10,63 +11,133 @@ export function start(host, reduced) {
   });
   const canvas = renderer.domElement,
     scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(33, 1, 0.05, 30);
+    camera = new T.PerspectiveCamera(33, 1, 0.08, 30);
   renderer.setPixelRatio(Math.min(1.65, devicePixelRatio));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
+  const loader = new T.TextureLoader();
+  const [tex, wood, parquet, marble] = await Promise.all(
+    ["oak_veneer_01", "natural_walnut_veneer", "wood_floor", "marble_01"].map(
+      async (name) => {
+        const texture = await loader.loadAsync("/" + name + ".webp");
+        texture.colorSpace = T.SRGBColorSpace;
+        texture.wrapS = texture.wrapT = T.RepeatWrapping;
+        texture.anisotropy = Math.min(
+          8,
+          renderer.capabilities.getMaxAnisotropy(),
+        );
+        return texture;
+      },
+    ),
+  );
+  marble.offset.set(0.025, 0.025);
+  marble.repeat.set(0.2, 0.2);
+  parquet.repeat.set(6, 6);
+  // Prefilter a small indoor environment once for metal and appliance reflections.
+  const room = new RoomEnvironment(),
+    pmrem = new T.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(room, 0.03, 0.1, 30, {
+    size: 128,
+  }).texture;
+  scene.environmentIntensity = 0.42;
+  pmrem.dispose();
+  room.dispose();
   const mat = (color, roughness = 0.7, metalness = 0, map = null) =>
     new T.MeshStandardMaterial({ color, roughness, metalness, map });
-  function grain() {
-    const c = document.createElement("canvas");
-    c.width = 512;
-    c.height = 512;
-    const g = c.getContext("2d");
-    g.fillStyle = "#be8759";
-    g.fillRect(0, 0, 512, 512);
-    let seed = 5;
-    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 3800; i++) {
-      const x = rand() * 520 - 4,
-        y = rand() * 1024 - 512;
-      g.strokeStyle = rand() > 0.42 ? "#512707" : "#ffe9ae";
-      g.globalAlpha = rand() * 0.16;
-      g.lineWidth = i < 300 ? rand() * 10 : rand();
-      g.beginPath();
-      g.moveTo(x, y);
-      g.bezierCurveTo(
-        x + Math.sin(x * 0.09) * 6,
-        y + 175,
-        x + rand() * 5,
-        y + 280,
-        x,
-        y + 530,
-      );
-      g.stroke();
-    }
-    const tex = new T.CanvasTexture(c);
-    tex.colorSpace = T.SRGBColorSpace;
-    tex.anisotropy = 4;
-    return tex;
-  }
-  const tex = grain(),
-    oak = mat(0xffffff, 0.5, 0, tex),
-    walnut = mat(0x885738, 0.5, 0, tex);
-  const cream = mat(0xf6f1e7),
-    core = mat(0x877b70),
-    stone = mat(0xe4ddcc),
-    black = mat(0x171719, 0.22, 0.35),
-    steel = mat(0xa6a59f, 0.31, 0.48),
-    glass = mat(0x292a2b, 0.14, 0.15),
-    tile = mat(0xbcb8a8);
+  const oak = mat(0xe0b28f, 0.44, 0, tex),
+    walnut = mat(0x8e613b, 0.45, 0, wood);
+  const cream = mat(0xeee9df, 0.48),
+    core = mat(0x463c32),
+    stone = mat(0xfff9f3, 0.34, 0, marble),
+    black = mat(0x101112, 0.23, 0.32),
+    steel = mat(0xa7a6a4, 0.25, 0.88),
+    glass = mat(0x17181a, 0.1, 0.53),
+    tile = mat(0x979281, 0.4),
+    wall = mat(0xd9cdbb),
+    floorMat = mat(0xdad7d5, 0.55, 0, parquet);
+  floorMat.bumpMap = parquet;
+  floorMat.bumpScale = 0.002;
+  oak.bumpMap = tex;
+  oak.bumpScale = 0.001;
   const light = new T.MeshBasicMaterial({ color: 0xfff4ce });
+  // Analytic contact shadows, strip lighting and soft daylight in room coordinates.
+  // This costs no additional screen passes on phones.
+  for (const m of [
+    cream,
+    oak,
+    core,
+    stone,
+    tile,
+    wall,
+    floorMat,
+    walnut,
+    steel,
+    glass,
+    black,
+  ]) {
+    m.onBeforeCompile = (shader) => {
+      shader.vertexShader =
+        "varying vec3 roomPos;\n" +
+        shader.vertexShader.replace(
+          "#include <worldpos_vertex>",
+          "#include <worldpos_vertex>\n roomPos=(modelMatrix*vec4(transformed,1.)).xyz;",
+        );
+      shader.fragmentShader =
+        "varying vec3 roomPos;\n" +
+        shader.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          `
+       vec3 p=roomPos;
+       float d=min(p.x,p.z);
+       float ao=1.-.33*exp(-abs(p.y-2.64)*9.);
+       ao*=1.-.26*exp(-abs(p.x-.62)*10.)*exp(-abs(p.z-.62)*10.);
+       ao*=1.-.28*exp(-abs(p.x-3.18)*13.)*exp(-abs(p.z-.6)*4.);
+       if(p.y<.10){
+        ao*=.22+.78*smoothstep(.5,.91,d);
+        ao*=.99-.78*exp(-pow(length(p.xz-vec2(2.28,1.96))/.52,2.));
+        vec2 delta=abs(abs(p.xz-vec2(2.28,1.96))-vec2(.725,0.))-.146;
+        ao*=1.-.67*exp(-length(delta)*21.);
+       }
+       if(p.y>1.49 && p.y<2.28 && d<.38) ao*=1.-.64*exp((p.y-2.28)*5.);
+       if(p.y<.88) ao*=.65+.35*smoothstep(.05,.87,p.y);
+       if(p.y<.92) ao*=1.-.36*exp(-abs(p.y-.87)*50.);
+       if(p.y>.919&&p.y<.923){
+         ao*=.38+.62*smoothstep(.04,.16,d);
+         ao*=.4+.6*smoothstep(.02,.19,abs(p.x-3.18));
+         ao*=.3+.7*smoothstep(.06,.17,length(p.xz-vec2(2.86,.32)));
+         ao*=.35+.65*smoothstep(.04,.15,length(vec2(abs(p.x-1.37)-.09,p.z-.213)));
+       }
+       if(p.y>.765&&p.y<.779){
+         ao*=.18+.82*smoothstep(.065,.19,length(p.xz-vec2(2.49,1.87)));
+         ao*=.29+.71*smoothstep(.04,.16,length(p.xz-vec2(2.09,2.05)));
+       }
+       float beam=p.x-p.z*.47+p.y*.85;
+       float sunshine=smoothstep(.62,.85,beam)*(1.-smoothstep(2.97,3.2,beam));
+       sunshine*=smoothstep(.0,.11,abs(beam-2.44));
+       outgoingLight*=ao*(.76+sunshine*vec3(.42,.31,.18));
+       if(p.y>=.919 && p.y<1.51 && p.x<3.19 && p.z<2.36 && d<.65){
+        float strip=exp(-abs(p.y-1.505)*6.)*exp(-max(0.,d-.055)*42.);
+        float bounce=exp(-abs(p.y-.92)*18.)*exp(-abs(d-.3)*2.);
+        outgoingLight+=vec3(1.,.68,.36)*(strip*1.50+bounce*.085);
+       }
+       #include <opaque_fragment>`,
+        );
+    };
+  }
   // Combine the static parts into one draw call per finish.
   const batches = new Map();
   function add(geo, m, x, y, z, rot = 0) {
     if (geo.index) geo = geo.toNonIndexed();
     geo.rotateY(rot);
     geo.translate(x, y, z);
+    if (m === oak) {
+      const uv = geo.attributes.uv,
+        pos = geo.attributes.position;
+      for (let i = 0; i < uv.count; i++)
+        uv.setXY(i, (pos.getX(i) + pos.getZ(i)) * 0.62, pos.getY(i) * 0.65);
+    }
     if (!batches.has(m)) batches.set(m, []);
     batches.get(m).push(geo);
   }
@@ -103,8 +174,18 @@ export function start(host, reduced) {
     const put = (m, x, y, z, w, h, d, r) =>
       side ? box(m, z, y, x, d, h, w, r) : box(m, x, y, z, w, h, d, r);
     const len = side ? 2.36 : 3.18,
-      st = side ? 0.63 : 0;
-    put(core, (len + st) / 2, 0.47, 0.29, len - st - 0.008, 0.81, 0.58);
+      st = side ? 0.042 : 0;
+    put(
+      core,
+      (len + st) / 2,
+      side ? 0.365 : 0.47,
+      0.29,
+      len - st - 0.008,
+      side ? 0.595 : 0.81,
+      0.58,
+    );
+    put(core, (len + st) / 2, 0.858, 0.56, len - st, 0.037, 0.032);
+    put(steel, (len + st) / 2, 0.868, 0.567, len - st, 0.022, 0.015);
     put(core, (len + st) / 2, 0.05, 0.26, len - st, 0.1, 0.52);
     let pos = 0.63;
     for (const [w, drawers] of side
@@ -127,7 +208,7 @@ export function start(host, reduced) {
           y + h / 2,
           0.6,
           w - 0.007,
-          h - 0.009,
+          h - 0.012,
           0.044,
           0.004,
         );
@@ -135,12 +216,18 @@ export function start(host, reduced) {
       }
       pos += w;
     }
-    put(stone, (len + st) / 2, 0.899, 0.32, len - st, 0.044, 0.64, 0.005);
+    if (!side) put(stone, 1.59, 0.899, 0.32, 3.18, 0.044, 0.64, 0.004);
+    else {
+      put(stone, 0.8, 0.899, 0.32, 0.32, 0.044, 0.64, 0.002);
+      put(stone, 2.02, 0.899, 0.32, 0.68, 0.044, 0.64, 0.002);
+      for (const x of [0.08, 0.56])
+        put(stone, 1.32, 0.899, x, 0.72, 0.044, 0.16, 0.002);
+    }
     put(tile, (len + st) / 2, 1.22, 0.02, len - st, 0.6, 0.04);
     for (let x = st; x < len; x += 0.049)
-      put(stone, x, 1.22, 0.041, 0.002, 0.59, 0.002);
+      put(core, x, 1.22, 0.041, 0.001, 0.59, 0.001);
     for (let y = 0.922; y < 1.51; y += 0.049)
-      put(stone, (len + st) / 2, y, 0.041, len - st, 0.002, 0.002);
+      put(core, (len + st) / 2, y, 0.041, len - st, 0.001, 0.001);
     for (const [y, h, d, count, m] of [
       [1.89, 0.78, 0.36, side ? 4 : 5, oak],
       [2.46, 0.36, 0.61, side ? 3 : 4, cream],
@@ -162,7 +249,7 @@ export function start(host, reduced) {
           start + step * (j + 0.5),
           y,
           d - 0.022,
-          step - 0.006,
+          step - 0.009,
           h - 0.006,
           0.044,
           0.004,
@@ -170,13 +257,32 @@ export function start(host, reduced) {
       put(m, len + 0.001, y, d / 2, 0.01, h, d);
       put(m, (start + len) / 2, y + h / 2, d / 2, len - start, 0.006, d);
     }
-    put(light, (len + st) / 2, 1.497, 0.3, len - st, 0.012, 0.024);
+    put(light, (len + st) / 2, 1.497, 0.34, len - st, 0.012, 0.027);
     put(cream, len + 0.001, 0.48, 0.299, 0.012, 0.78, 0.595);
   }
   run(false);
   run(true);
   // Inner return and tall appliance housing
-  box(tile, 0.02, 1.22, 0.333, 0.04, 0.6, 0.583);
+  box(wall, 4.995, 1.32, -0.055, 10, 2.64, 0.11);
+  box(wall, -0.055, 1.32, 5, 0.11, 2.64, 10);
+  box(wall, 4, 2.665, 4, 10, 0.05, 10);
+  box(cream, 5.1, 0.055, 0.018, 10, 0.11, 0.036);
+  box(cream, 0.018, 0.055, 5.1, 0.036, 0.11, 10);
+  box(oak, 4.08, 1.32, 0.298, 0.5, 2.64, 0.61);
+  for (let i = 0; i < 24; i++)
+    box(walnut, 3.842 + i * 0.021, 1.32, 0.613, 0.011, 2.64, 0.03, 0.002);
+  box(core, 0.294, 1.32, 2.69, 0.61, 2.64, 0.65);
+  for (const [y, h] of [
+    [0.42, 0.82],
+    [1.75, 1.82],
+  ])
+    box(steel, 0.61, y, 2.69, 0.053, h, 0.64, 0.014);
+  box(black, 0.641, 1.62, 2.69, 0.007, 0.28, 0.11);
+  for (let j = 0; j < 3; j++)
+    box(light, 0.646, 1.68 - j * 0.021, 2.69, 0.002, 0.003, 0.04);
+  box(cream, 3.5, 2.632, 0.32, 0.64, 0.016, 0.64);
+  box(core, 3.5, 1.325, 0.578, 0.639, 2.61, 0.012);
+
   box(cream, 3.5, 1.32, 0.289, 0.64, 2.64, 0.578, 0.005);
   for (const [y, h] of [
     [0.28, 0.39],
@@ -184,24 +290,52 @@ export function start(host, reduced) {
     [2.46, 0.36],
   ])
     box(cream, 3.5, y, 0.609, 0.632, h, 0.047, 0.005);
-  for (const [y, h] of [
-    [0.79, 0.61],
-    [1.374, 0.536],
+  // Upper microwave with side controls and a separate oven below.
+  const brushed = mat(0x92908e, 0.33, 0.79);
+  box(black, 3.5, 1.375, 0.61, 0.631, 0.535, 0.055, 0.008);
+  box(glass, 3.46, 1.37, 0.64, 0.506, 0.49, 0.018, 0.009);
+  box(black, 3.46, 1.37, 0.651, 0.378, 0.285, 0.005, 0.008);
+  box(steel, 3.72, 1.37, 0.653, 0.002, 0.47, 0.003);
+  box(black, 3.5, 0.79, 0.61, 0.631, 0.61, 0.055, 0.01);
+  box(glass, 3.5, 0.745, 0.64, 0.525, 0.401, 0.014, 0.014);
+  box(brushed, 3.5, 1.038, 0.645, 0.62, 0.107, 0.019);
+  box(black, 3.5, 1.038, 0.656, 0.21, 0.087, 0.014);
+  box(brushed, 3.5, 0.507, 0.645, 0.62, 0.045, 0.02);
+  for (const [x, y] of [
+    [3.767, 1.29],
+    [3.767, 1.41],
+    [3.295, 1.038],
+    [3.705, 1.038],
   ]) {
-    box(black, 3.5, y, 0.61, 0.631, h, 0.055, 0.01);
-    box(glass, 3.5, y - 0.04, 0.64, 0.51, h - 0.17, 0.014, 0.016);
-    box(steel, 3.5, y + h / 2 - 0.057, 0.645, 0.62, 0.107, 0.019);
-    box(black, 3.5, y + h / 2 - 0.057, 0.656, 0.21, 0.087, 0.014);
-    for (const x of [3.29, 3.71])
+    for (const [r, m, z] of [
+      [0.036, black, 0.66],
+      [0.03, steel, 0.67],
+      [0.026, brushed, 0.681],
+    ]) {
       add(
-        new T.CylinderGeometry(0.032, 0.032, 0.026, 24).rotateX(Math.PI / 2),
-        steel,
+        new T.CylinderGeometry(r, r, 0.012, 36).rotateX(Math.PI / 2),
+        m,
         x,
-        y + h / 2 - 0.057,
-        0.666,
+        y,
+        z,
       );
-    box(steel, 3.5, y + h / 2 - 0.155, 0.688, 0.53, 0.024, 0.044, 0.008);
+    }
+    box(black, x, y + 0.019, 0.688, 0.002, 0.012, 0.002);
+    for (let i = 0; i < 11; i++) {
+      const t = (i - 5) * 0.49;
+      box(
+        x > 3.74 ? steel : black,
+        x + Math.sin(t) * 0.04,
+        y + Math.cos(t) * 0.04,
+        0.661,
+        0.003,
+        0.003,
+        0.003,
+      );
+    }
   }
+  box(steel, 3.5, 0.94, 0.688, 0.53, 0.024, 0.044, 0.008);
+  box(black, 3.5, 0.916, 0.657, 0.579, 0.006, 0.014);
   box(black, 2.03, 0.928, 0.34, 0.62, 0.014, 0.48, 0.006);
   for (const x of [1.89, 2.17])
     for (const z of [0.23, 0.45])
@@ -212,10 +346,33 @@ export function start(host, reduced) {
         0.937,
         z,
       );
-  box(steel, 0.355, 0.924, 1.32, 0.443, 0.01, 0.77, 0.006);
-  box(black, 0.355, 0.93, 1.32, 0.415, 0.01, 0.74, 0.004);
-  for (const z of [1.18, 1.56])
-    box(glass, 0.355, 0.935, z, 0.38, 0.008, z === 1.18 ? 0.429 : 0.251, 0.004);
+  // Undermounted two-bowl sink
+  for (const x of [0.153, 0.487])
+    box(black, x, 0.825, 1.32, 0.022, 0.2, 0.75, 0.004);
+  for (const z of [0.96, 1.418, 1.68])
+    box(black, 0.32, 0.825, z, 0.34, 0.2, 0.017, 0.003);
+  box(glass, 0.32, 0.732, 1.32, 0.33, 0.023, 0.73, 0.01);
+  for (const z of [1.18, 1.55]) {
+    cyl(steel, 0.32, 0.745, z, 0.046, 0.006);
+    cyl(black, 0.32, 0.75, z, 0.032, 0.006);
+  }
+  for (const y of [0.79]) {
+    for (let i = 0; i < 5; i++)
+      box(core, 3.5, y - 0.1 - i * 0.021, 0.647, 0.463, 0.004, 0.002);
+    for (const x of [3.26, 3.74])
+      box(steel, x, y + 0.15, 0.66, 0.022, 0.02, 0.055, 0.004);
+  }
+  for (let i = 0; i < 7; i++)
+    box(steel, 1.99 + 0.015 * i, 0.936, 0.56, 0.008, 0.001, 0.006);
+  cyl(steel, 0.102, 0.929, 1.3, 0.04, 0.019);
+  cyl(black, 0.102, 0.941, 1.3, 0.031, 0.004);
+  cyl(steel, 0.31, 1.226, 1.3, 0.017, 0.041);
+  cyl(black, 0.31, 1.206, 1.3, 0.014, 0.003);
+  box(steel, 0.092, 0.936, 1.862, 0.08, 0.031, 0.082, 0.006);
+  cyl(mat(0x362416, 0.36), 0.093, 1.015, 1.862, 0.038, 0.16);
+
+  cyl(black, 0.093, 1.106, 1.862, 0.019, 0.05);
+  box(steel, 0.116, 1.138, 1.862, 0.079, 0.011, 0.014, 0.004);
   cyl(steel, 0.102, 1.04, 1.3, 0.032, 0.24);
   pipe(steel, 0.014, [
     [0.102, 1.1, 1.3],
@@ -230,60 +387,204 @@ export function start(host, reduced) {
     [0.102, 1.08, 1.37],
     [0.102, 1.15, 1.37],
   ]);
-  // Dining group
-  cyl(walnut, 2.28, 0.755, 1.96, 0.513, 0.055);
-  cyl(walnut, 2.28, 0.364, 1.96, 0.225, 0.73, 0.11);
-  walnut.side = T.DoubleSide;
-  const cloth = mat(0xaa8e72);
-  for (const sign of [-1, 1]) {
-    const x = 2.28 + sign * 0.725;
-    cyl(cloth, x, 0.458, 1.96, 0.216, 0.074);
-    for (const a of [-1, 1])
-      for (const b of [-1, 1])
-        cyl(
-          walnut,
-          x + a * 0.146,
-          0.218,
-          1.96 + b * 0.146,
-          0.016,
-          0.436,
-          0.025,
-        );
-    for (const b of [-1, 1])
-      cyl(walnut, x + sign * 0.167, 0.631, 1.96 + b * 0.15, 0.019, 0.36);
+  function turned(m, x, y, z, profile) {
     add(
-      new T.CylinderGeometry(0.233, 0.23, 0.15, 36, 1, true, -1.19, 2.38),
-      walnut,
+      new T.LatheGeometry(
+        profile.map(([r, h]) => new T.Vector2(r, h)),
+        56,
+      ),
+      m,
       x,
-      0.77,
-      1.96,
-      (sign * Math.PI) / 2,
+      y,
+      z,
     );
   }
-
-  cyl(cream, 2.29, 0.88, 1.93, 0.085, 0.185, 0.049);
-  const leaf = mat(0x506135);
-  for (let i = 0; i < 7; i++) {
-    const dx = Math.cos(i * 2.4) * 0.12,
-      dz = Math.sin(i * 2.4) * 0.14,
-      y = 1.14 + i * 0.032;
-    pipe(leaf, 0.003, [
-      [2.29, 0.965, 1.93],
-      [2.29 + dx * 0.5, 1.06, 1.93 + dz * 0.5],
-      [2.29 + dx, y, 1.93 + dz],
-    ]);
-    for (let j = 0; j < 3; j++)
-      add(
-        new T.SphereGeometry(1, 8, 6)
-          .scale(0.025, 0.069, 0.012)
-          .rotateZ(j % 2 ? 0.84 : -0.7),
-        leaf,
-        2.29 + dx * (1 - j * 0.1),
-        y - 0.05 * j,
-        1.93 + dz,
-        i,
-      );
+  // Dining group with profiled rim, fluted pedestal and curved chair rails
+  turned(walnut, 2.28, 0, 1.96, [
+    [0, 0.723],
+    [0.47, 0.723],
+    [0.51, 0.746],
+    [0.517, 0.758],
+    [0.51, 0.774],
+    [0.5, 0.777],
+    [0, 0.777],
+  ]);
+  cyl(walnut, 2.28, 0.365, 1.96, 0.21, 0.73, 0.14);
+  for (let i = 0; i < 68; i++) {
+    const a = (i / 68) * Math.PI * 2;
+    add(
+      new T.CylinderGeometry(0.008, 0.011, 0.704, 8).rotateZ(0.097),
+      walnut,
+      2.28 + Math.cos(a) * 0.177,
+      0.365,
+      1.96 - Math.sin(a) * 0.177,
+      a,
+    );
   }
+  const cloth = mat(0xbda387, 0.98);
+  for (const sign of [-1, 1]) {
+    const x = 2.28 + sign * 0.725;
+    turned(cloth, x, 0, 1.96, [
+      [0, 0.413],
+      [0.185, 0.413],
+      [0.215, 0.427],
+      [0.22, 0.455],
+      [0.214, 0.47],
+      [0.172, 0.48],
+      [0, 0.483],
+    ]);
+    cyl(walnut, x, 0.405, 1.96, 0.207, 0.03);
+    for (const a of [-1, 1])
+      for (const b of [-1, 1]) {
+        add(
+          new T.CylinderGeometry(0.022, 0.012, 0.426, 16)
+            .rotateZ(a * 0.1)
+            .rotateX(-b * 0.1),
+          walnut,
+          x + a * 0.146,
+          0.206,
+          1.96 + b * 0.146,
+        );
+      }
+    for (const b of [-1, 1])
+      pipe(walnut, 0.016, [
+        [x + sign * 0.118, 0.4, 1.96 + b * 0.133],
+        [x + sign * 0.164, 0.65, 1.96 + b * 0.135],
+        [x + sign * 0.188, 0.807, 1.96 + b * 0.138],
+      ]);
+    const rail = new T.CylinderGeometry(
+      0.247,
+      0.233,
+      0.102,
+      42,
+      1,
+      true,
+      -1.34,
+      2.68,
+    );
+    add(rail, walnut, x, 0.77, 1.96, (sign * Math.PI) / 2);
+    for (const [h, r] of [
+      [0.821, 0.247],
+      [0.719, 0.233],
+    ]) {
+      const curve = [];
+      for (let j = 0; j <= 16; j++) {
+        const a = 1.34 * (j / 8 - 1);
+        curve.push([x + sign * r * Math.cos(a), h, 1.96 + r * Math.sin(a)]);
+      }
+      pipe(walnut, 0.009, curve);
+    }
+  }
+  walnut.side = T.DoubleSide;
+  const clay = mat(0x37312b, 0.72),
+    leaf = mat(0x525628),
+    pear = mat(0xb6984a);
+  turned(clay, 2.49, 0.777, 1.87, [
+    [0, 0],
+    [0.075, 0],
+    [0.11, 0.04],
+    [0.117, 0.12],
+    [0.107, 0.17],
+    [0.05, 0.235],
+    [0.04, 0.27],
+    [0.031, 0.27],
+    [0.03, 0.22],
+  ]);
+  turned(cream, 2.09, 0.777, 2.05, [
+    [0, 0],
+    [0.06, 0],
+    [0.112, 0.034],
+    [0.14, 0.073],
+    [0.147, 0.09],
+    [0.138, 0.09],
+    [0.113, 0.06],
+    [0.06, 0.02],
+    [0, 0.018],
+  ]);
+  for (const [x, z] of [
+    [2.03, 2.06],
+    [2.12, 2.1],
+    [2.1, 2.015],
+  ]) {
+    turned(pear, x, 0.816, z, [
+      [0, 0],
+      [0.042, 0.02],
+      [0.046, 0.058],
+      [0.035, 0.081],
+      [0.02, 0.123],
+      [0, 0.126],
+    ]);
+    cyl(walnut, x, 0.95, z, 0.002, 0.027);
+  }
+  for (let i = 0; i < 9; i++) {
+    const dx = Math.cos(i * 2.4) * 0.26,
+      dz = Math.sin(i * 2.4) * 0.27,
+      y = 1.23 + i * 0.067;
+    const stem = new T.CatmullRomCurve3(
+      [
+        [2.49, 0.994, 1.87],
+        [2.49 + dx * 0.5, 1.18, 1.87 + dz * 0.55],
+        [2.49 + dx, y, 1.87 + dz],
+      ].map((v) => new T.Vector3(...v)),
+    );
+    add(new T.TubeGeometry(stem, 22, 0.0024, 6), walnut, 0, 0, 0);
+    for (let j = 0; j < 12; j++) {
+      const anchor = stem.getPoint(1 - j * 0.049);
+      const yaw = j * 2.4 + i * 1.11,
+        lean = 0.64 + j * 0.069;
+      const length = 0.034 + 0.02 * Math.abs(Math.sin(j + 2 * i));
+      const blade = new T.SphereGeometry(1, 9, 5)
+        .scale(0.011, length, 0.002)
+        .translate(0, length * 0.9, 0)
+        .rotateZ(lean);
+      add(blade, leaf, anchor.x, anchor.y, anchor.z, yaw);
+    }
+  }
+  // Counter accessories
+  for (const [x, h] of [
+    [0.87, 0.39],
+    [1.025, 0.31],
+  ]) {
+    box(
+      walnut,
+      x,
+      0.921 + h / 2,
+      0.095 + x * 0.03,
+      0.24,
+      h,
+      0.027,
+      0.012,
+      0.11,
+    );
+    box(walnut, x, 0.921 + h, 0.095 + x * 0.03, 0.057, 0.12, 0.02, 0.01);
+  }
+  for (const x of [1.28, 1.46]) {
+    cyl(cream, x, 1.01, 0.213, 0.069, 0.178);
+    cyl(walnut, x, 1.109, 0.213, 0.071, 0.02);
+  }
+  for (let i = 0; i < 4; i++)
+    turned(cream, 2.86, 0.921 + i * 0.022, 0.32, [
+      [0, 0],
+      [0.064, 0],
+      [0.115, 0.046],
+      [0.116, 0.053],
+      [0.104, 0.053],
+      [0.064, 0.01],
+      [0, 0.01],
+    ]);
+  // Printed display behind the oven glass
+  const digits = document.createElement("canvas");
+  digits.width = 256;
+  digits.height = 88;
+  const ctx = digits.getContext("2d");
+  ctx.fillStyle = "#101416";
+  ctx.fillRect(0, 0, 256, 88);
+  ctx.fillStyle = "#fff6ec";
+  ctx.font = "44px monospace";
+  ctx.fillText("12:30", 62, 58);
+  const display = new T.MeshBasicMaterial({ map: new T.CanvasTexture(digits) });
+  add(new T.PlaneGeometry(0.151, 0.05), display, 3.5, 1.038, 0.666);
+  add(new T.PlaneGeometry(0.072, 0.029), display, 3.765, 1.553, 0.662);
   for (const [m, parts] of batches) {
     const mesh = new T.Mesh(mergeGeometries(parts), m);
     mesh.castShadow = mesh.receiveShadow = true;
@@ -291,41 +592,31 @@ export function start(host, reduced) {
     parts.forEach((g) => g.dispose());
   }
   batches.clear();
-  const floor = new T.Mesh(
-    new T.PlaneGeometry(30, 30),
-    new T.ShadowMaterial({ opacity: 0.16 }),
-  );
+  const floor = new T.Mesh(new T.PlaneGeometry(24, 24), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
-  const sun = new T.DirectionalLight(0xfff4df, 2.05);
-  sun.position.set(5, 8, 4);
+  const sun = new T.DirectionalLight(0xffedda, 1.51);
+  sun.position.set(6, 5, 6);
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, {
-    left: -5,
-    right: 5,
-    bottom: -5,
-    top: 5,
+    left: -4,
+    right: 4,
+    bottom: -4,
+    top: 4,
     near: 0.1,
-    far: 18,
+    far: 16,
   });
   sun.shadow.mapSize.set(1536, 1536);
-  sun.shadow.normalBias = 0.008;
-  sun.shadow.radius = 3;
-  scene.add(sun, new T.HemisphereLight(0xfffaff, 0xded8d2, 1.55));
-  for (const [x, z] of [
-    [0.48, 1.39],
-    [1.22, 0.43],
-    [2.48, 0.43],
-  ]) {
-    const led = new T.PointLight(0xffd69a, 0.52, 1.1, 1.4);
-    led.position.set(x, 1.395, z);
-    scene.add(led);
-  }
+  sun.shadow.normalBias = 0.005;
+  sun.shadow.radius = 4;
+  scene.add(sun, new T.HemisphereLight(0xfffaff, 0xded8d2, 0.94));
+  // Open the ceiling to the key light but keep it visible to the camera.
+  for (const o of scene.children) if (o.material === wall) o.castShadow = false;
   const views = [
-    [1.78, 1.2, 1.08, 0.54, 0.39, 1],
-    [0.34, 1.07, 1.32, 1.12, 0.42, 0.4],
-    [3.1, 1.26, 0.55, -0.25, 0.25, 0.48],
+    [1.97, 1.245, 0.97, 0.455, 0.096, 1],
+    [0.32, 1.026, 1.31, 1.19, 0.47, 0.36],
+    [3.15, 1.16, 0.55, 0.18, 0.12, 0.48],
   ];
   let state = views[0].slice(),
     base,
@@ -337,13 +628,21 @@ export function start(host, reduced) {
       y + base * r * Math.sin(b),
       z + base * r * Math.cos(a) * Math.cos(b),
     );
+    camera.position.y = Math.min(camera.position.y, 2.53);
+    camera.position.x = Math.max(camera.position.x, 0.75);
+    camera.position.z = Math.max(camera.position.z, 0.76);
+    const distance = Math.hypot(
+      camera.position.x - 2.49,
+      camera.position.z - 1.87,
+    );
+    camera.position.y = Math.max(camera.position.y, 1.94 - 0.85 * distance);
     camera.lookAt(x, y, z);
     renderer.render(scene, camera);
   }
   function resize() {
     const w = host.clientWidth,
       h = host.clientHeight;
-    base = Math.max(7.12, 8.75 / (w / h));
+    base = Math.max(5.16, 6.85 / (w / h));
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
@@ -395,13 +694,13 @@ export function start(host, reduced) {
     if (!canvas.hasPointerCapture(e.pointerId) || !last) return;
     state[3] = T.MathUtils.clamp(
       state[3] - (e.clientX - last[0]) * 0.008,
-      -0.36,
-      1.86,
+      -0.32,
+      1.42,
     );
     state[4] = T.MathUtils.clamp(
       state[4] + (e.clientY - last[1]) * 0.006,
-      0.05,
-      1.14,
+      0.015,
+      0.58,
     );
     last = [e.clientX, e.clientY];
     cancelAnimationFrame(anim);
