@@ -36,7 +36,75 @@ burger.onclick = () => menu(burger.getAttribute("aria-expanded") !== "true");
 document.addEventListener("click", (e) => {
   if (!burger.contains(e.target)) menu(false);
 });
-all("[data-talk]").forEach((b) => (b.onclick = () => $("#talk").showModal()));
+const scopes = [
+  {
+    title: "Квартира или дом под ключ",
+    body: "Подберу мебель для всех комнат в едином стиле. Начнём с плана и бюджета, решим, что нужно в каждой комнате, и согласуем материалы.",
+    image: "studio",
+    alt: "Визуализация гостиной с обеденной зоной и кухней",
+    action: "Обсудить меблировку",
+    topic: "Мебель под ключ",
+    hint: "Пришлите план квартиры или напишите, сколько комнат нужно обставить. Обсудим стиль и бюджет.",
+    text: "Хочу обставить квартиру или дом под ключ.",
+  },
+  {
+    title: "Мебель для одной комнаты",
+    body: "В спальню подберу кровать, матрас и шкаф. Для кухни-гостиной спроектирую гарнитур и найду диван, стол и стулья, чтобы за столом хватило места всем.",
+    image: "bedroom",
+    alt: "Визуализация спальни с кроватью и встроенным шкафом",
+    action: "Обсудить комнату",
+    topic: "Мебель для комнаты",
+    hint: "Расскажите, какую комнату обставляем и что из мебели уже есть. Можно начать с фотографии.",
+    text: "Хочу подобрать мебель для одной комнаты.",
+  },
+  {
+    title: "Отдельный предмет мебели",
+    body: "Нужен диван, кровать, матрас или обеденный стол со стульями? Помогу выбрать размер, форму и отделку, которые подойдут к вашей обстановке.",
+    image: "dining",
+    alt: "Визуализация круглого стола и деревянных стульев",
+    action: "Подобрать мебель",
+    topic: "Подбор мебели",
+    hint: "Напишите, что ищете и сколько места есть в комнате. Если видели подходящую модель, пришлите ссылку или фото.",
+    text: "Хочу подобрать отдельный предмет мебели.",
+  },
+];
+let choice = 0;
+const options = all(".scopes button"),
+  panel = $("#scope-detail");
+options.forEach(
+  (b, i) =>
+    (b.onclick = () => {
+      if (choice === i) return;
+      choice = i;
+      options.forEach((btn, j) => btn.setAttribute("aria-pressed", j === i));
+      const item = scopes[i];
+      panel.querySelector("h3").textContent = item.title;
+      panel.querySelector("p").textContent = item.body;
+      const img = panel.querySelector("img");
+      img.alt = item.alt;
+      img.src = "/" + item.image + ".webp";
+      panel.querySelector("button").firstChild.nodeValue = item.action;
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+        panel.animate([{ opacity: 0.55 }, { opacity: 1 }], { duration: 280 });
+    }),
+);
+const talk = $("#talk"),
+  greeting = talk.querySelector("p").textContent;
+all("[data-talk]").forEach(
+  (b) =>
+    (b.onclick = () => {
+      const item = panel.contains(b) ? scopes[choice] : null;
+      $("#topic").textContent = item?.topic || "Обсудим проект";
+      talk.querySelector("p").textContent = item?.hint || greeting;
+      talk.querySelector("a").href =
+        "https://wa.me/79774964242?text=" +
+        encodeURIComponent(
+          "Здравствуйте, Светлана! " +
+            (item?.text || "Хочу обсудить проект мебели."),
+        );
+      talk.showModal();
+    }),
+);
 all("dialog").forEach((d) => {
   d.querySelector(".close").onclick = () => d.close();
   d.onclick = (e) => {
@@ -75,7 +143,7 @@ for (const ev of ["play", "pause"])
     );
   });
 video.ontimeupdate = () => {
-  const duration = Number.isFinite(video.duration) ? video.duration : 20;
+  const duration = Number.isFinite(video.duration) ? video.duration : 28;
   $(".track b").style.transform =
     "scaleX(" + video.currentTime / duration + ")";
   $("#time").textContent =
@@ -100,6 +168,7 @@ loadFilm();
 
 const works = [
   ["Тёплый дуб", "Угловая кухня", [18, 17]],
+  ["Шкаф и кухня", "Мебель для двух комнат", [6, 3, 4]],
   ["Мягкий графит", "Кухня с чёрной мойкой", [8, 7]],
   ["Светлый ясень", "Прямая кухня", [9, 10]],
   ["Светлое дерево", "Кухня с фартуком под мрамор", [16, 15]],
@@ -156,6 +225,7 @@ all(".arrows").forEach((el) => {
 });
 import "./calculator.js";
 import "./forms.css";
+import "./paths.css";
 
 const viewer = $("#model"),
   caption = $(".stage small");

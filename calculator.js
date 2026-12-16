@@ -3,6 +3,23 @@ const form = calc.querySelector("form");
 const range = form.querySelector("#meters");
 const price = new Intl.NumberFormat("ru-RU");
 const demoRates = [42000, 59000, 84000];
+function contactURL(isCalc) {
+  const plan = ["прямая", "угловая", "П-образная"][form.elements.plan.value];
+  const finish = ["ЛДСП", "МДФ", "шпон"][form.elements.finish.value];
+  const subject = isCalc
+    ? "Хочу уточнить стоимость кухни. Планировка — " +
+      plan +
+      ", длина — " +
+      calc.querySelector("#length").value +
+      ", фасады — " +
+      finish +
+      "."
+    : "Хочу обсудить подбор мебели. Когда удобно созвониться?";
+  return (
+    "https://wa.me/79774964242?text=" +
+    encodeURIComponent("Здравствуйте, Светлана! " + subject)
+  );
+}
 function update() {
   const corners = Number(form.elements.plan.value);
   range.min = [1.5, 2.4, 3.6][corners];
@@ -24,7 +41,11 @@ function update() {
   calc.querySelector("#total").value = edge(0.9) + " – " + edge(1.1) + " ₽";
 }
 update();
-form.oninput = update;
+form.oninput = () => {
+  update();
+  const link = form.querySelector(".feedback a");
+  if (link) link.href = contactURL(true);
+};
 document
   .querySelectorAll("[data-calc]")
   .forEach((btn) => (btn.onclick = () => calc.showModal()));
@@ -48,7 +69,16 @@ for (const f of [form, document.querySelector(".quick")]) {
     } else {
       phone.value = "";
       message.textContent =
-        "Демоверсия. Заявка не отправлена, номер не сохранён.";
+        "Демоверсия. Заявка не отправлена, номер не сохранён. ";
+      const link = document.createElement("a");
+      link.href = contactURL(f === form);
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent =
+        f === form
+          ? "Обсудить параметры в WhatsApp ↗"
+          : "Написать в WhatsApp ↗";
+      message.append(link);
     }
     if (f === form) message.scrollIntoView({ block: "nearest" });
   };
