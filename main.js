@@ -175,30 +175,48 @@ all(".arrows").forEach((el) => {
   rail.onscroll = update;
   new ResizeObserver(update).observe(rail);
 });
-new IntersectionObserver(
-  ([e], observer) => {
-    if (!e.isIntersecting) return;
-    observer.disconnect();
-    import("./kitchen.js")
-      .then((m) => m.start($("#canvas"), motion.matches))
-      .catch((error) => {
-        console.warn("3D недоступно", error);
-        $("#views").hidden = true;
-        $(".tools").hidden = true;
-        $(".stage small").textContent = "Фотография проекта";
-        $(".model-text p").textContent =
-          "Угловая кухня с фасадами под дуб и техникой в пенале. Для 3D-обзора нужен браузер с WebGL 2.";
-      });
-  },
-  { rootMargin: "500px" },
-).observe($("#model"));
-
 import "./calculator.js";
 import "./forms.css";
 
-// Dynamic project cards above the viewer can shift a deep link during layout.
-if (location.hash === "#model") {
-  requestAnimationFrame(() =>
-    $("#model").scrollIntoView({ behavior: "instant" }),
+const viewer = $("#model"),
+  caption = $(".stage small");
+let started = false;
+async function openViewer() {
+  if (started) return;
+  started = true;
+  observer.disconnect();
+  const original = caption.textContent;
+  caption.textContent = "Загружаю 3D…";
+  const timeout = setTimeout(
+    () => (caption.textContent = "Фото проекта · 3D загружается…"),
+    4500,
   );
+  try {
+    const kitchen = await import("./kitchen.js");
+    await kitchen.start($("#canvas"), motion.matches);
+    caption.textContent = original;
+  } catch (error) {
+    console.warn("3D недоступно", error);
+    $("#views").hidden = true;
+    $(".tools").hidden = true;
+    caption.textContent = "Фотография проекта";
+    $(".model-text p").textContent =
+      "Угловая кухня с фасадами под дуб и техникой в пенале. Не удалось загрузить 3D. Можно открыть фотографии проекта.";
+  } finally {
+    clearTimeout(timeout);
+  }
 }
+const observer = new IntersectionObserver(
+  (entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) openViewer();
+  },
+  { rootMargin: "500px" },
+);
+if (location.hash === "#model") {
+  openViewer();
+  // Align after the dynamically inserted gallery has settled.
+  requestAnimationFrame(() => viewer.scrollIntoView({ behavior: "instant" }));
+} else observer.observe(viewer);
+window.addEventListener("hashchange", () => {
+  if (location.hash === "#model") openViewer();
+});
