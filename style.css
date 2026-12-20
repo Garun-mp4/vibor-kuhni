@@ -1155,6 +1155,11 @@ footer {
   #reviews {
     padding-block: 56px;
   }
+  .review-feed {
+    /* Keep the Yandex links readable by using the side margins on narrow screens. */
+    width: clamp(100%, 304px, 100% + 2 * var(--pad) - 4px);
+    justify-self: center;
+  }
   #works strong {
     font-size: 20px;
   }
