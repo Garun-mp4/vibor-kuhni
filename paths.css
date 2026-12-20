@@ -36,16 +36,94 @@
   text-align: left;
 }
 .scenery {
-  position: relative;
   min-height: clamp(470px, 37vw, 610px);
 }
-.scenery img {
+.photo-stack {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.photo-stack img {
   position: absolute;
+  z-index: 1;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition:
+    opacity 450ms ease,
+    transform 700ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.photo-stack img[aria-hidden="true"] {
+  z-index: 0;
+  opacity: 0;
+  transform: scale(1.035);
+  transition:
+    opacity 0s 450ms,
+    transform 0s 450ms;
+}
+.scenery img:not(:last-child) {
   object-position: 76% 50%;
+}
+.scenery img:last-child {
+  object-position: center 85%;
+}
+.finishes {
+  min-width: 0;
+  margin: 0;
+}
+.finishes .photo-stack {
+  aspect-ratio: 10 / 11;
+  max-height: 720px;
+  border-radius: 26px;
+  background: #e7e2db;
+}
+.photo-switch {
+  position: absolute;
+  z-index: 2;
+  bottom: clamp(16px, 2vw, 28px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  padding: 4px;
+  border-radius: 40px;
+  background: #151513aa;
+  backdrop-filter: blur(18px);
+  color: white;
+}
+.photo-switch button {
+  min-height: 44px;
+  padding-inline: clamp(13px, 1.6vw, 22px);
+  border-radius: inherit;
+  font-size: 15px;
+  font-weight: 550;
+}
+.photo-switch [aria-pressed="true"] {
+  background: white;
+  color: var(--ink);
+}
+.finishes figcaption,
+#kitchen-photos {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+}
+.finishes figcaption {
+  justify-content: center;
+  color: #606065;
+  gap: 18px;
+  margin-top: 4px;
+}
+#kitchen-photos {
+  color: #06c;
+  gap: 3px;
+  min-height: 44px;
+}
+#kitchen-photos:hover {
+  text-decoration: underline;
+}
+#kitchen-photos svg {
+  width: 14px;
 }
 .scope-text {
   align-self: center;
@@ -113,11 +191,23 @@
 .review-feed {
   outline: 1px solid #e5e5e7;
 }
+/* Only adjust the crops in the rail. The viewer shows untouched photos. */
 #works img[src="/6.jpg"] {
-  object-position: center 65%;
+  object-position: center 55%;
+  rotate: 4deg;
+  scale: 1.1;
 }
-#contact {
-  background-image: url(/bedroom.webp);
+#works img[src="/16.jpg"] {
+  object-position: center 64%;
+  rotate: -4deg;
+  scale: 1.1;
+  filter: brightness(1.22);
+}
+#works img[src="/8.jpg"] {
+  object-position: center 68%;
+}
+#works img[src="/21.jpg"] {
+  object-position: center 78%;
 }
 @media (min-width: 941px) {
   .hero .intro p {
@@ -137,10 +227,22 @@
     padding: 34px;
   }
   #about > div {
-    max-width: none;
+    display: contents;
   }
-  #about img {
-    height: min(88vw, 530px);
+  #about {
+    gap: 0;
+  }
+  #about h2 {
+    grid-row: 1;
+    margin-bottom: 26px;
+  }
+  .finishes .photo-stack {
+    aspect-ratio: 1;
+    max-height: 550px;
+    border-radius: 22px;
+  }
+  #about > div > div > p {
+    margin-top: 10px;
   }
 }
 @media (max-width: 700px) {

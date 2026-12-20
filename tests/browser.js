@@ -498,6 +498,8 @@ async function publicShots() {
   for (const [name, path, selector] of [
     ["home", "/", ".categories"],
     ["sections", "/#selection", ".categories"],
+    ["about", "/#about", ".finishes"],
+    ["projects", "/#projects", "#works button"],
     ["catalog", "/catalog/", ".tile"],
     ["model", "/catalog/?model=LR-160", ".cardBody"],
     ["kitchen", "/catalog/?model=LN-01", ".film"],
@@ -507,8 +509,8 @@ async function publicShots() {
     await loc(selector).first().waitFor();
     for (const size of sizes) {
       await resize(size);
-      if (name === "sections")
-        await loc("#selection").evaluate((el) =>
+      if (path.startsWith("/#"))
+        await loc(path.slice(1)).evaluate((el) =>
           el.scrollIntoView({ behavior: "instant" }),
         );
       await snap("public-" + name, size);
@@ -518,7 +520,22 @@ async function publicShots() {
   }
   await resize(sizes[0]);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  console.log("24 снимка публичных страниц", JSON.stringify(issues));
+  console.log("32 снимка публичных страниц", JSON.stringify(issues));
+}
+async function swipeLeft(locator) {
+  await locator.evaluate((el) => {
+    const touch = (clientX) =>
+      new Touch({ identifier: 1, target: el, clientX, clientY: 100 });
+    el.dispatchEvent(
+      new TouchEvent("touchstart", { bubbles: true, touches: [touch(220)] }),
+    );
+    el.dispatchEvent(
+      new TouchEvent("touchend", {
+        bubbles: true,
+        changedTouches: [touch(60)],
+      }),
+    );
+  });
 }
 async function publicPaths() {
   const p = await ctx.newPage();
@@ -565,11 +582,26 @@ async function publicPaths() {
   );
   await p.keyboard.press("Escape");
   await click("Комнату", p);
+  await l('.scenery img[src="/bedroom.webp"][aria-hidden="false"]').waitFor();
   await click("Обсудить комнату", p);
   assert.match(await l(".message").innerText(), /одной комнаты/);
   await p.keyboard.press("Escape");
   await click("Один предмет", p);
   await l("#scope-detail a").waitFor();
+  await l('.scenery img[src$="/table.webp"][aria-hidden="false"]').waitFor();
+  await click("Материалы", p);
+  await l(
+    '.finishes img[src$="/materials.webp"][aria-hidden="false"]',
+  ).waitFor();
+  assert.equal(await btn("Материалы", p).getAttribute("aria-pressed"), "true");
+  await click("Интерьер", p);
+  await l('.finishes img[src$="/marble.webp"][aria-hidden="false"]').waitFor();
+  await click("Фото этой кухни", p);
+  await l('#gallery[open] img[src="/16.jpg"]').waitFor();
+  await swipeLeft(l("#gallery img"));
+  await l('#gallery img[src="/15.jpg"]').waitFor();
+  await p.keyboard.press("Escape");
+  await check();
   await l(".category").filter({ hasText: "Кровати" }).click();
   await l(".tile").first().waitFor();
   assert.match(p.url(), /category=beds/);
@@ -659,19 +691,7 @@ async function publicPaths() {
   await p.keyboard.press("ArrowLeft");
   assert.equal(await l(".zoom img").getAttribute("src"), original);
   await p.keyboard.press("Escape");
-  await l(".heroPhoto").evaluate((el) => {
-    const touch = (clientX) =>
-      new Touch({ identifier: 1, target: el, clientX, clientY: 100 });
-    el.dispatchEvent(
-      new TouchEvent("touchstart", { bubbles: true, touches: [touch(220)] }),
-    );
-    el.dispatchEvent(
-      new TouchEvent("touchend", {
-        bubbles: true,
-        changedTouches: [touch(60)],
-      }),
-    );
-  });
+  await swipeLeft(l(".heroPhoto"));
   assert.notEqual(await photo(), original);
   await click("Обсудить проект", p);
   assert.match(

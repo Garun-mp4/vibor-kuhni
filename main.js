@@ -24,8 +24,6 @@ const scopes = [
   {
     title: "Квартира или дом под ключ",
     body: "Начнём с плана квартиры и бюджета. Решим, что нужно в каждой комнате, и подберём мебель и отделку в едином стиле.",
-    image: "studio",
-    alt: "Визуализация гостиной с обеденной зоной и кухней",
     action: "Обставить квартиру",
     topic: "Мебель под ключ",
     hint: "Пришлите план квартиры или напишите, сколько комнат нужно обставить. Обсудим стиль и бюджет.",
@@ -34,8 +32,6 @@ const scopes = [
   {
     title: "Мебель для одной комнаты",
     body: "Покажите фото комнаты и скажите, что хотите оставить. Подберём мебель по размерам, проверим, хватит ли места для проходов и открытых дверец.",
-    image: "bedroom",
-    alt: "Визуализация спальни с кроватью и встроенным шкафом",
     action: "Обсудить комнату",
     topic: "Мебель для комнаты",
     hint: "Расскажите, какую комнату обставляем и что из мебели уже есть. Можно начать с фотографии.",
@@ -44,35 +40,42 @@ const scopes = [
   {
     title: "Отдельный предмет мебели",
     body: "Измерьте свободное место и пришлите фото интерьера. Поможем выбрать размер, форму и отделку. Если уже нашли модель, укажите её название.",
-    image: "dining",
-    alt: "Визуализация круглого стола и деревянных стульев",
     action: "Подобрать мебель",
     topic: "Подбор мебели",
     hint: "Напишите, что ищете и сколько места есть в комнате. Если видели подходящую модель, пришлите ссылку или фото.",
     text: "Хочу подобрать отдельный предмет мебели.",
   },
 ];
+// Keep the previous frame visible until the chosen photo can be painted.
+function photoSwitch(controls, stack, onSelect) {
+  const buttons = all(controls);
+  const photos = all(stack + " img");
+  let selected = 0;
+  buttons.forEach((button, index) => {
+    button.onclick = async () => {
+      if (selected === index) return;
+      selected = index;
+      buttons.forEach((b, i) => b.setAttribute("aria-pressed", i === index));
+      onSelect?.(index);
+      const photo = photos[index];
+      photo.loading = "eager";
+      await photo.decode().catch(() => {});
+      if (index !== selected) return;
+      photos.forEach((img, i) => img.setAttribute("aria-hidden", i !== index));
+    };
+  });
+}
+photoSwitch(".photo-switch button", ".finishes");
 let choice = 0;
-const options = all(".scopes button"),
-  panel = $("#scope-detail");
-options.forEach(
-  (b, i) =>
-    (b.onclick = () => {
-      if (choice === i) return;
-      choice = i;
-      options.forEach((btn, j) => btn.setAttribute("aria-pressed", j === i));
-      const item = scopes[i];
-      panel.querySelector("h3").textContent = item.title;
-      panel.querySelector("p").textContent = item.body;
-      panel.querySelector("a").hidden = i !== 2;
-      const img = panel.querySelector("img");
-      img.alt = item.alt;
-      img.src = "/" + item.image + ".webp";
-      panel.querySelector("button").firstChild.nodeValue = item.action;
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-        panel.animate([{ opacity: 0.55 }, { opacity: 1 }], { duration: 280 });
-    }),
-);
+const panel = $("#scope-detail");
+photoSwitch(".scopes button", ".scenery", (i) => {
+  choice = i;
+  const item = scopes[i];
+  panel.querySelector("h3").textContent = item.title;
+  panel.querySelector("p").textContent = item.body;
+  panel.querySelector("a").hidden = i !== 2;
+  panel.querySelector("button").firstChild.nodeValue = item.action;
+});
 all("[data-talk]").forEach(
   (b) => (b.onclick = () => discuss(panel.contains(b) ? scopes[choice] : {})),
 );
@@ -146,12 +149,13 @@ const works = [
   ["Пудровый оттенок", "Кухня с обеденной зоной", [21, 20]],
 ];
 const gallery = $("#gallery");
+const photo = gallery.querySelector("img");
 let group, frame;
 function show(step = 0) {
   const [name, , photos] = works[group];
   frame = (frame + step + photos.length) % photos.length;
-  gallery.querySelector("img").src = "/" + photos[frame] + ".jpg";
-  gallery.querySelector("img").alt = name;
+  photo.src = "/" + photos[frame] + ".jpg";
+  photo.alt = name;
   gallery.querySelector("span").textContent =
     name + " · " + (frame + 1) + " / " + photos.length;
 }
@@ -162,6 +166,19 @@ function openWork(i) {
   gallery.showModal();
 }
 $("#origin").onclick = () => openWork(0);
+$("#kitchen-photos").onclick = () =>
+  openWork(works.findIndex(([, , photos]) => photos.includes(16)));
+let start;
+photo.addEventListener("touchstart", (event) => {
+  start = event.touches.length === 1 ? event.touches[0] : null;
+});
+photo.addEventListener("touchend", (event) => {
+  if (!start) return;
+  const dx = event.changedTouches[0].clientX - start.clientX;
+  const dy = event.changedTouches[0].clientY - start.clientY;
+  start = null;
+  if (Math.abs(dx) > Math.max(45, Math.abs(dy) * 1.5)) show(dx < 0 ? 1 : -1);
+});
 gallery.querySelector("div button").onclick = () => show(-1);
 gallery.querySelector("div button:last-child").onclick = () => show(1);
 document.addEventListener("keydown", (e) => {

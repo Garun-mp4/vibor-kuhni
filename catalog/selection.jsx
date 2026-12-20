@@ -11,7 +11,7 @@ export const activeCategories = (db) =>
 const promotions = (db, p) => db.offers.filter((a) => applies(a, p));
 export function Demo({ db }) {
   return db.demo ? (
-    <small className="demo">Демо · Тестовые модели и цены</small>
+    <small className="demo">Демо · Визуализации и тестовые цены</small>
   ) : null;
 }
 function summary(db, p) {
@@ -44,11 +44,7 @@ function summary(db, p) {
 }
 function Cover({ db, p }) {
   return (
-    <div
-      className="cover"
-      data-demo={db.demo}
-      data-kind={byId(db.categories, p.category).template}
-    >
+    <div className="cover" data-kind={byId(db.categories, p.category).template}>
       <Picture
         id={p.cover}
         small

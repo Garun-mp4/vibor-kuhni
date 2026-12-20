@@ -256,8 +256,13 @@ function Guide() {
           </button>
         </div>
         <figure>
-          <img src="/studio.webp" alt="Визуализация кухни-гостиной" />
-          <figcaption>Визуализация интерьера</figcaption>
+          <img
+            src="/interiors/materials.webp"
+            width="1254"
+            height="1254"
+            alt="Образцы дуба, мрамора и латуни рядом с планом кухни"
+          />
+          <figcaption>Подбор отделки · Визуализация</figcaption>
         </figure>
       </div>
       <div className="steps">

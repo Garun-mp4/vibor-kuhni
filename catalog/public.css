@@ -190,8 +190,10 @@ figcaption,
   object-position: 68% 55%;
   transition: transform 0.55s;
 }
+.cover[data-kind="kitchen"] img,
+.cover[data-kind="other"] img,
 .cover[data-kind="table"] img {
-  object-position: 80% 60%;
+  object-position: center 60%;
 }
 .cover img.vertical {
   object-position: center 55%;
@@ -249,11 +251,6 @@ figcaption,
 }
 .solo strong {
   font-size: 18px;
-}
-.cover[data-demo="true"][data-kind="table"] img:not(.vertical) {
-  object-position: 100% 100%;
-  scale: 1.55;
-  transform-origin: 100% 100%;
 }
 .tiles {
   margin-top: 22px;
@@ -609,6 +606,7 @@ dialog.zoom {
   margin: 0;
 }
 .partnerIntro img {
+  height: auto;
   aspect-ratio: 1.45;
   border-radius: 24px;
 }

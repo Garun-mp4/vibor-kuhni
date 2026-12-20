@@ -65,11 +65,23 @@
           </button>
         </div>
         <div id="scope-detail">
-          <div class="scenery">
+          <div class="scenery photo-stack">
             <img
               src="/studio.webp"
               alt="Визуализация гостиной с обеденной зоной и кухней"
               loading="lazy"
+            />
+            <img
+              src="/bedroom.webp"
+              alt="Визуализация спальни с кроватью и встроенным шкафом"
+              loading="lazy"
+              aria-hidden="true"
+            />
+            <img
+              src="/interiors/table.webp"
+              alt="Визуализация круглого стола и деревянных стульев"
+              loading="lazy"
+              aria-hidden="true"
             />
           </div>
           <div class="scope-text">
@@ -90,41 +102,72 @@
         </div>
       </section>
       <section id="about" class="section">
-        <img
-          src="/16.jpg"
-          loading="lazy"
-          alt="Кухня из готового проекта с деревянными фасадами и фартуком под мрамор"
-        />
+        <figure class="finishes">
+          <div class="photo-stack">
+            <img
+              src="/interiors/marble.webp"
+              width="1145"
+              height="1374"
+              alt="Визуализация угловой кухни с дубовыми фасадами и фартуком под мрамор"
+              loading="lazy"
+            />
+            <img
+              src="/interiors/materials.webp"
+              width="1254"
+              height="1254"
+              alt="Образцы отделки кухни — светлый дуб, молочная эмаль, мрамор и латунь"
+              loading="lazy"
+              aria-hidden="true"
+            />
+            <div
+              class="photo-switch"
+              role="group"
+              aria-label="Что показать на визуализации кухни"
+            >
+              <button aria-pressed="true">Интерьер</button>
+              <button aria-pressed="false">Материалы</button>
+            </div>
+          </div>
+          <figcaption>
+            Визуализация
+            <button id="kitchen-photos">
+              Фото этой кухни<i data-i="right"></i>
+            </button>
+          </figcaption>
+        </figure>
         <div>
           <h2>О компании</h2>
-          <p>
-            Мы подбираем мебель в Москве. Помогаем с дизайн-проектом, организуем
-            замер и сборку. Мебель по согласованным размерам изготавливают
-            фабрики-партнёры.
-          </p>
-          <details>
-            <summary>Как проходит работа?</summary>
+          <div>
             <p>
-              Сначала обсудим, как вы пользуетесь комнатой и что хотите оставить
-              из мебели. Затем поможем с дизайн-проектом или подберём отдельные
-              предметы. Перед заказом сверим размеры, материалы и стоимость.
+              Подбираем мебель в Москве. Помогаем с дизайн-проектом, сочетаем
+              материалы и оттенки, организуем замер и сборку. Фабрики-партнёры
+              изготавливают мебель по согласованным размерам.
             </p>
-          </details>
-          <details>
-            <summary>Как узнать стоимость?</summary>
-            <p>
-              Пришлите план или примерные размеры и расскажите, в какой бюджет
-              хотите уложиться. На цену влияют материалы, фурнитура и
-              наполнение. Для готовой модели можно прислать фото или ссылку.
-            </p>
-          </details>
-          <div id="partners"></div>
-          <div class="bio-actions">
-            <button data-talk class="pill dark">
-              Обсудить проект<i data-i="up"></i></button
-            ><a class="link" href="/podhod/"
-              >Как мы работаем<i data-i="right"></i
-            ></a>
+            <details>
+              <summary>Как проходит работа?</summary>
+              <p>
+                Сначала обсудим, как вы пользуетесь комнатой и что хотите
+                оставить из мебели. Затем поможем с дизайн-проектом или подберём
+                отдельные предметы. Перед заказом сверим размеры, материалы и
+                стоимость.
+              </p>
+            </details>
+            <details>
+              <summary>Как узнать стоимость?</summary>
+              <p>
+                Пришлите план или примерные размеры и расскажите, в какой бюджет
+                хотите уложиться. На цену влияют материалы, фурнитура и
+                наполнение. Для готовой модели можно прислать фото или ссылку.
+              </p>
+            </details>
+            <div id="partners"></div>
+            <div class="bio-actions">
+              <button data-talk class="pill dark">
+                Обсудить проект<i data-i="up"></i></button
+              ><a class="link" href="/podhod/"
+                >Как мы работаем<i data-i="right"></i
+              ></a>
+            </div>
           </div>
         </div>
       </section>
@@ -242,7 +285,7 @@
       <div>
         <button class="circle" aria-label="Предыдущее фото">
           <i data-i="left"></i></button
-        ><span></span
+        ><span aria-live="polite"></span
         ><button class="circle" aria-label="Следующее фото">
           <i data-i="right"></i>
         </button>
