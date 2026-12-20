@@ -69,7 +69,7 @@ async function snap(name, size) {
     [
       document.scrollingElement,
       ...document.querySelectorAll(
-        "dialog[open],.images,.model,.modalInner,.entry,.actions,.filters,tr,.field,.editorGrid",
+        "dialog[open],.images,.model,.modalInner,.entry,.actions,.filters,tr,.field,.editorGrid,.shop,.tile,.category,.cardBody,.heroPhoto",
       ),
     ]
       .filter((el) => el.clientWidth && el.scrollWidth > el.clientWidth + 2)
@@ -103,6 +103,9 @@ const stop = () =>
     host.server.closeAllConnections();
   });
 try {
+  if (!process.env.SKIP_SHOTS) await publicShots();
+  await publicPaths();
+  await emptyShop();
   await login(true);
   if (!process.env.SKIP_SHOTS) await shots();
   const pub = async () =>
@@ -205,6 +208,12 @@ try {
     await loc("aside .productCard").innerText(),
     await shop.locator(".productCard").innerText(),
   );
+  await shop.setViewportSize({ width: 360, height: 800 });
+  if (!process.env.SKIP_SHOTS)
+    await shop.screenshot({ path: "artifacts/public-long-360.png" });
+  await click("Уточнить модель", page);
+  assert.equal(await loc("dialog.inquiry a").count(), 0);
+  await key("Escape");
   await click("Уточнить модель", shop);
   assert((await shop.locator("dialog").innerText()).includes(sku));
   await shop.keyboard.press("Escape");
@@ -247,6 +256,7 @@ try {
   await fill(".quick input", "54 000");
   await key("Enter");
   await loc(".quick").waitFor({ state: "hidden" });
+  await loc(".editPrice:focus").waitFor();
   assert.equal((await get(sku)).amount, 5400000);
   await loc(".modelName").focus();
   await key("Enter");
@@ -278,6 +288,7 @@ try {
   await other.locator(".quick").waitFor({ state: "hidden" });
   await click("Сохранить цены (2)");
   await see("Закрыть и обновить список");
+
   assert.equal((await get(sku)).amount, 5400000);
   assert.equal((await get("LN-01")).amount, 13350000);
   await other.close();
@@ -410,9 +421,17 @@ try {
   await visitor.locator("#meters").focus();
   await visitor.keyboard.press("ArrowRight");
   assert.notEqual(await visitor.locator("#total").innerText(), old);
+  await click("Обсудить параметры", visitor);
+  assert.match(
+    await visitor.locator(".message").innerText(),
+    /прямая.*3,1 м.*ЛДСП/,
+  );
+  assert.doesNotMatch(await visitor.locator(".message").innerText(), /₽/);
   await visitor.keyboard.press("Escape");
   await visitor.locator("#origin").click();
   await visitor.locator("#gallery[open]").waitFor();
+  await visitor.keyboard.press("ArrowRight");
+  assert.match(await visitor.locator("#gallery span").innerText(), /2 \/ 2/);
   await visitor.close();
   console.log("Категории, фабрики, акция, калькулятор, галерея, 3D");
   await click("Товары");
@@ -421,6 +440,7 @@ try {
   await see("Не удалось загрузить товары");
   await click("Повторить");
   await see("Добавить товар");
+  await publicChanges();
   await click("Выйти");
   await see("Вход в каталог");
   assert.equal((await ctx.request.get(host.url + "/api/admin")).status(), 401);
@@ -434,4 +454,370 @@ try {
   await browser.close();
   await stop();
   await rm(home, { recursive: true, force: true });
+}
+async function publicShots() {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [name, path, selector] of [
+    ["home", "/", ".categories"],
+    ["sections", "/#selection", ".categories"],
+    ["catalog", "/catalog/", ".tile"],
+    ["model", "/catalog/?model=LR-160", ".cardBody"],
+    ["kitchen", "/catalog/?model=LN-01", ".film"],
+    ["wardrobe", "/catalog/?model=SL-04", ".heroPhoto"],
+  ]) {
+    await go(path);
+    await loc(selector).first().waitFor();
+    for (const size of sizes) {
+      await resize(size);
+      if (name === "sections")
+        await loc("#selection").evaluate((el) =>
+          el.scrollIntoView({ behavior: "instant" }),
+        );
+      await snap("public-" + name, size);
+      assert.equal(await loc(".missing").count(), 0);
+      assert.equal(await loc("h1").count(), 1);
+    }
+  }
+  await resize(sizes[0]);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  console.log("24 снимка публичных страниц", JSON.stringify(issues));
+}
+async function publicPaths() {
+  const p = await ctx.newPage();
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.setViewportSize({ width: 360, height: 800 });
+  const l = (s) => p.locator(s);
+  const visit = async (path) => go(path, p);
+  const noLeaks = [];
+  p.on("request", (r) => {
+    if (/api\/admin|private|admin\/index/.test(r.url())) noLeaks.push(r.url());
+  });
+  const check = async () => {
+    assert.equal(await l("h1").count(), 1);
+    assert.equal(
+      await p.evaluate(() => document.documentElement.scrollWidth),
+      p.viewportSize().width,
+    );
+    assert.equal(
+      await l("meta[name=robots]").getAttribute("content"),
+      "noindex,nofollow",
+    );
+  };
+  await visit("/");
+  await l(".categories").waitFor();
+  await check();
+  assert.equal(await l(".category").count(), 4);
+  assert(
+    !/Новая обивка|Планировка кухни|Пудра|Модуль|Светлан|2017/.test(
+      await l("body").innerText(),
+    ),
+  );
+  assert(await l("video").evaluate((video) => video.paused));
+  await click("Воспроизвести видео", p);
+  await click("Пауза", p);
+  await click("Меню", p);
+  await l("nav").waitFor();
+  await p.keyboard.press("Escape");
+  await l("nav").waitFor({ state: "hidden" });
+  await click("Обставить квартиру", p);
+  assert.match(await l(".message").innerText(), /обставить квартиру/);
+  assert.match(
+    decodeURIComponent(await l('dialog a[href^="https"]').getAttribute("href")),
+    /обставить квартиру/,
+  );
+  await p.keyboard.press("Escape");
+  await click("Комнату", p);
+  await click("Обсудить комнату", p);
+  assert.match(await l(".message").innerText(), /одной комнаты/);
+  await p.keyboard.press("Escape");
+  await click("Один предмет", p);
+  await l("#scope-detail a").waitFor();
+  await l(".category").filter({ hasText: "Кровати" }).click();
+  await l(".tile").first().waitFor();
+  assert.match(p.url(), /category=beds/);
+  await check();
+  assert.equal(await l(".tile").count(), 1);
+  await l(".tile").click();
+  await see("Кровать «Лира»", p);
+  await check();
+  assert.match(await l(".offer").innerText(), /подберём образцы/);
+  assert.match(await l("dl").innerText(), /176 × 218 × 105/);
+  assert.match(await l("dl").innerText(), /160 × 200/);
+  await click("Уточнить модель", p);
+  assert.match(
+    await l(".message").innerText(),
+    /Лира.*МГС.*LR-160.*48\s900\s₽ \/ шт/,
+  );
+  assert.equal(await l("dialog a").count(), 0);
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: host.url,
+  });
+  await click("Скопировать текст", p);
+  await see("Текст скопирован", p);
+  assert.match(
+    await p.evaluate(() => navigator.clipboard.readText()),
+    /LR-160/,
+  );
+  await p.keyboard.press("Escape");
+  await l(".crumbs a").click();
+  await l(".tile:focus").waitFor();
+  await click("Сбросить", p);
+  const select = (label, v) =>
+    l('select[aria-label="' + label + '"]').selectOption(v);
+  await select("Тип модели", "standard");
+  assert.equal(await l(".tile").count(), 2);
+  await select("Тип модели", "custom");
+  await select("Фабрика", "renessans");
+  await select("Категория", "kitchens");
+  await l(".finder input").fill("ln-01");
+  assert.equal(await l(".tile").count(), 1);
+  assert.match(p.url(), /q=ln-01/);
+  await l(".finder input").fill("нет такой модели");
+  await see("Ничего не найдено", p);
+  await click("Сбросить фильтры", p);
+  for (const dir of ["asc", "desc"]) {
+    await select("Сортировка", dir);
+    const ids = await l(".tile").evaluateAll((nodes) =>
+      nodes.map((el) => el.dataset.item),
+    );
+    const db = await (await ctx.request.get(host.url + "/api/catalog")).json();
+    const amounts = ids.map(
+      (id) => db.products.find((x) => x.id === id).amount,
+    );
+    assert.equal(amounts.at(-1), null);
+    const sorted = amounts
+      .filter((n) => n !== null)
+      .sort((a, b) => (dir === "asc" ? a - b : b - a));
+    assert.deepEqual(amounts.slice(0, sorted.length), sorted);
+  }
+  const request = l('[data-item="SL-04"]');
+  await request.focus();
+  await request.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const top = await p.evaluate(() => scrollY);
+  await p.keyboard.press("Enter");
+  await l(".cardPrice").waitFor();
+  await check();
+  assert.match(await l(".cardPrice").innerText(), /По запросу/);
+  await click("Обсудить проект", p);
+  assert.doesNotMatch(await l(".message").innerText(), /₽|localhost|127\.0/);
+  await p.goBack();
+  await l('[data-item="SL-04"]:focus').waitFor();
+  assert.match(p.url(), /sort=desc/);
+  assert.equal(await p.evaluate(() => scrollY), top);
+  await visit("/");
+  await l("#partners a").filter({ hasText: "Ренессанс" }).click();
+  await l("[data-factory]").click();
+  await l('[data-item="LN-01"]').click();
+  await see("Кухня «Линия»", p);
+  await check();
+  assert(!(await l(".offer").count()));
+  assert.match(await l(".cardPrice").innerText(), /от\s125\s000\s₽.*комплект/);
+  await see("Базовая комплектация", p);
+  const photo = () => l(".heroPhoto img").getAttribute("src");
+  const original = await photo();
+  await p.keyboard.press("ArrowRight");
+  assert.notEqual(await photo(), original);
+  await click("Увеличить фото", p);
+  await p.keyboard.press("ArrowLeft");
+  assert.equal(await l(".zoom img").getAttribute("src"), original);
+  await p.keyboard.press("Escape");
+  await l(".heroPhoto").evaluate((el) => {
+    const touch = (clientX) =>
+      new Touch({ identifier: 1, target: el, clientX, clientY: 100 });
+    el.dispatchEvent(
+      new TouchEvent("touchstart", { bubbles: true, touches: [touch(220)] }),
+    );
+    el.dispatchEvent(
+      new TouchEvent("touchend", {
+        bubbles: true,
+        changedTouches: [touch(60)],
+      }),
+    );
+  });
+  assert.notEqual(await photo(), original);
+  await click("Обсудить проект", p);
+  assert.match(
+    await l(".message").innerText(),
+    /Линия.*Ренессанс.*LN-01.*столешница/s,
+  );
+  assert.equal(await l("dialog a").count(), 0);
+  await p.route("**/api/catalog", (r) => r.abort(), { times: 1 });
+  await p.evaluate(() => dispatchEvent(new Event("focus")));
+  await see("Каталог временно недоступен", p);
+  assert.equal(await l(".cardPrice,dialog").count(), 0);
+  await click("Повторить", p);
+  await l(".cardPrice").waitFor();
+  assert.deepEqual(noLeaks, []);
+  await p.close();
+  console.log(
+    "Путь покупателя, меню, фильтры, возврат, свайп, копирование и сбой API",
+  );
+}
+
+async function publicChanges() {
+  const change = async (kind, entry) => {
+    const res = await ctx.request.post(host.url + "/api/change", {
+      headers: { origin: host.url, "x-catalog": "local" },
+      data: { action: "save", kind, entry },
+    });
+    assert.equal(res.status(), 200);
+    const { id, db } = await res.json();
+    return db[kind].find((x) => x.id === id);
+  };
+  const p = await ctx.newPage();
+  const visit = (path) => go(path, p);
+  const l = (s) => p.locator(s);
+  const refresh = () => p.evaluate(() => dispatchEvent(new Event("focus")));
+  const data = await (await ctx.request.get(host.url + "/api/admin")).json();
+  let entry = data.products.find((p) => p.sku === "AU-180");
+  await p.setViewportSize({ width: 360, height: 800 });
+  const views = [
+    "/",
+    "/catalog/?category=beds",
+    "/fabriki/mgs/",
+    "/catalog/?model=" + entry.id,
+  ];
+  async function verify() {
+    for (const path of views) {
+      await visit(path);
+      const item = path.includes("model=")
+        ? l(".productCard")
+        : l('[data-item="' + entry.id + '"]');
+      await item.waitFor();
+      assert.match(
+        await item.innerText(),
+        entry.amount === 5550000 ? /55\s500/ : /61\s200/,
+      );
+      assert(
+        (await item.locator("img").first().getAttribute("src")).includes(
+          entry.cover,
+        ),
+      );
+      assert.equal(
+        await p.evaluate(() => document.documentElement.scrollWidth),
+        360,
+      );
+    }
+  }
+  await verify();
+  entry = await change("products", {
+    ...entry,
+    cover: entry.photos[1],
+    amount: 6120000,
+  });
+  await refresh();
+  await see("61 200 ₽", p);
+  await verify();
+  await click("Уточнить модель", p);
+  entry = await change("products", { ...entry, status: "hidden" });
+  await refresh();
+  await see("Модель недоступна", p);
+  assert.equal(await l(".productCard,dialog").count(), 0);
+  for (const path of views.slice(0, 3)) {
+    await visit(path);
+    await l(".demo").waitFor();
+    assert(!(await l("body").innerText()).includes(entry.name));
+  }
+  const category = await change("categories", {
+    name: "Тумбы",
+    template: "other",
+    visible: true,
+  });
+  const factory = await change("factories", {
+    name: "Тест партнёра",
+    visible: true,
+  });
+  entry = await change("products", {
+    ...entry,
+    name: "Тумба <b>Тест</b>",
+    category: category.id,
+    factory: factory.id,
+    status: "live",
+    unit: "пог. м",
+  });
+  await visit("/");
+  await l(".category").filter({ hasText: "Тумбы" }).click();
+  await see(entry.name, p);
+  assert.equal(await l(".tile b").count(), 0);
+  assert.match(await l(".tile").innerText(), /пог. м/);
+  await visit("/");
+  await l("#partners a").filter({ hasText: factory.name }).click();
+  await see(entry.name, p);
+  assert(p.url().includes("factory=" + factory.id));
+  await visit("/fabriki/mgs/");
+  await l("[data-factory]").waitFor();
+  await change("factories", {
+    ...data.factories.find((f) => f.id === "mgs"),
+    visible: false,
+  });
+  await refresh();
+  await see("Страница фабрики недоступна", p);
+  assert.doesNotMatch(await l("body").innerText(), /МГС/);
+  assert.equal(await l(".tile,[data-factory]").count(), 0);
+  await visit("/");
+  await l(".categories").waitFor();
+  assert.equal(await l('a[href*="mgs"]').count(), 0);
+  await p.close();
+  console.log("Обновление цены и обложки, скрытие, новые категория и фабрика");
+}
+async function emptyShop() {
+  const dir = await mkdtemp(join(tmpdir(), "vk-empty-"));
+  const empty = await serve(dir, { port: 0 });
+  const p = await ctx.newPage();
+  try {
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await p.goto(empty.url + "/");
+    await p.locator("#start button").waitFor();
+    assert.equal(await p.locator(".categories,.featured").count(), 0);
+    await p.locator("[data-calc]").click();
+    assert(!(await p.locator("#total").isVisible()));
+    assert.equal(await p.locator("#total").textContent(), "");
+    await click("Обсудить параметры", p);
+    assert.match(
+      await p.locator(".message").innerText(),
+      /прямая.*3,0 м.*ЛДСП/,
+    );
+    await p.goto(empty.url + "/catalog/");
+    await see("Каталог пока пуст", p);
+    await p.goto(empty.url + "/fabriki/mgs/");
+    await click("Обсудить подбор", p);
+    assert.equal(await p.locator("[data-factory]").count(), 0);
+    assert.match(await p.locator(".message").innerText(), /МГС/);
+    const published = await (
+      await ctx.request.get(host.url + "/api/catalog")
+    ).json();
+    await p.route(
+      "**/api/catalog",
+      (r) => r.fulfill({ json: { ...published, demo: false } }),
+      { times: 1 },
+    );
+    await p.goto(empty.url + "/catalog/?model=LN-01");
+    await click("Обсудить проект", p);
+    const message = await p.locator(".message").innerText();
+    const url = new URL(
+      await p.locator('dialog a[href^="https"]').getAttribute("href"),
+    );
+    assert.equal(url.host, "wa.me");
+    assert.equal(url.searchParams.get("text"), message);
+    assert.match(message, /Ренессанс.*LN-01.*125\s000/);
+    assert.doesNotMatch(message, /localhost|127\.0/);
+    await p.locator('dialog a[href^="tel:"]').waitFor();
+    await p.route("**/api/catalog", (r) =>
+      r.fulfill({ contentType: "text/html", body: "<html></html>" }),
+    );
+    await p.goto(empty.url + "/");
+    await see("Каталог временно недоступен", p);
+    await click("Обставить квартиру", p);
+    await p.locator('dialog a[href^="tel:"]').waitFor();
+  } finally {
+    await p.close();
+    await new Promise((resolve) => {
+      empty.server.close(resolve);
+      empty.server.closeAllConnections();
+    });
+    await rm(dir, { recursive: true, force: true });
+  }
+  console.log(
+    "Пустая база, подбор без моделей, расчёт без ставок, статическая страница",
+  );
 }

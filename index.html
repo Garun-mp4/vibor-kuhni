@@ -11,7 +11,7 @@
     <title>Выбор мебели — меблировка квартир и домов в Москве</title>
     <meta
       name="description"
-      content="Дизайнер Светлана подберёт мебель для квартиры или дома под ключ, отдельной комнаты или одного предмета. Москва. Опыт работы с 2017 года."
+      content="Подберём мебель для квартиры, дома или одной комнаты в Москве. Модели с ценами, готовые проекты, помощь с замером и сборкой."
     />
     <link rel="icon" href="/mark.svg" />
     <link
@@ -32,62 +32,15 @@
     <main>
       <section class="hero" id="home">
         <video muted playsinline loop preload="none" aria-hidden="true"></video>
-        <header>
-          <a href="#home" class="brand"
-            ><img width="40" height="40" src="/mark.svg" alt="" />Выбор
-            мебели</a
-          >
-          <nav id="menu">
-            <a href="#services">Услуги</a>
-            <a href="#about">Обо мне</a>
-            <a href="#projects">Проекты</a>
-            <a href="#model">Кухня в 3D</a>
-            <a href="#reviews">Отзывы</a>
-            <a href="#contact">Контакты</a>
-          </nav>
-          <a
-            href="tel:+79774964242"
-            class="tel"
-            aria-label="Позвонить +7 977 496-42-42"
-            ><i data-i="phone"></i><span>+7 977 496-42-42</span></a
-          >
-          <button
-            id="burger"
-            aria-controls="menu"
-            aria-expanded="false"
-            aria-label="Меню"
-          >
-            <span></span><span></span>
-          </button>
-        </header>
+        <div id="mast"></div>
         <div class="intro">
-          <div class="city"><i data-i="pin"></i>Москва · Дизайнер Светлана</div>
+          <div class="city"><i data-i="pin"></i>Москва · Подбор мебели</div>
           <h1>Мебель для<br />всего дома.</h1>
           <p>
-            Обставлю квартиру под ключ или подберу отдельные предметы под ваш
-            интерьер и&nbsp;бюджет.
+            Подберём мебель для одной комнаты или всей квартиры. Поможем с
+            проектом, замером и&nbsp;сборкой.
           </p>
-          <form class="quick" novalidate>
-            <label
-              ><i data-i="phone"></i
-              ><input
-                aria-label="Ваш телефон"
-                type="tel"
-                inputmode="tel"
-                autocomplete="tel"
-                placeholder="Ваш телефон"
-                maxlength="24"
-                required
-            /></label>
-            <button class="pill white">
-              Заказать звонок<i data-i="up"></i>
-            </button>
-          </form>
-          <div class="under">
-            <a href="#services">Что можно заказать<i data-i="down"></i></a
-            ><button data-calc><i data-i="calc"></i>Рассчитать кухню</button>
-          </div>
-          <div class="feedback" role="status"></div>
+          <div class="buttons" id="start"></div>
         </div>
         <div class="hero-foot">
           <button id="player" aria-label="Воспроизвести видео">
@@ -97,6 +50,7 @@
           <a href="#projects">Готовые работы<i data-i="down"></i></a>
         </div>
       </section>
+      <div id="selection"></div>
       <section id="services" class="section" aria-labelledby="needs">
         <h2 id="needs">Что хотите обставить?</h2>
         <div class="scopes" role="group" aria-label="Выберите задачу">
@@ -122,14 +76,16 @@
             <div aria-live="polite">
               <h3>Квартира или дом под ключ</h3>
               <p>
-                Подберу мебель для всех комнат в едином стиле. Начнём с плана и
-                бюджета, решим, что нужно в каждой комнате, и согласуем
-                материалы.
+                Начнём с плана квартиры и бюджета. Решим, что нужно в каждой
+                комнате, и подберём мебель и отделку в едином стиле.
               </p>
             </div>
             <button data-talk class="pill dark">
-              Обсудить меблировку<i data-i="up"></i>
+              Обставить квартиру<i data-i="up"></i>
             </button>
+            <div>
+              <a class="link" hidden href="/catalog/">Смотреть каталог →</a>
+            </div>
           </div>
         </div>
       </section>
@@ -137,20 +93,20 @@
         <img
           src="/16.jpg"
           loading="lazy"
-          alt="Проект Светланы с деревянными фасадами и фартуком под мрамор"
+          alt="Кухня из готового проекта с деревянными фасадами и фартуком под мрамор"
         />
         <div>
-          <h2>Светлана<br /><span>Дизайнер мебели</span></h2>
+          <h2>О компании</h2>
           <p>
-            Работаю с мебелью с 2017 года. У меня было два салона, сейчас я веду
-            проекты лично. Со мной вы обсуждаете и планировку всей квартиры, и
-            такие детали, как глубина шкафа в прихожей.
+            Мы подбираем мебель в Москве. Помогаем с дизайн-проектом, организуем
+            замер и сборку. Мебель по согласованным размерам изготавливают
+            фабрики-партнёры.
           </p>
           <details>
             <summary>Как проходит работа?</summary>
             <p>
               Сначала обсудим, как вы пользуетесь комнатой и что хотите оставить
-              из мебели. Затем подготовлю дизайн-проект или подберу отдельные
+              из мебели. Затем поможем с дизайн-проектом или подберём отдельные
               предметы. Перед заказом сверим размеры, материалы и стоимость.
             </p>
           </details>
@@ -162,16 +118,12 @@
               наполнение. Для готовой модели можно прислать фото или ссылку.
             </p>
           </details>
-          <div class="partners">
-            <h3>Фабрики, с которыми я работаю</h3>
-            <a href="/fabriki/renessans/">Ренессанс<i data-i="right"></i></a
-            ><a href="/fabriki/mgs/">МГС<i data-i="right"></i></a>
-          </div>
+          <div id="partners"></div>
           <div class="bio-actions">
             <button data-talk class="pill dark">
               Обсудить проект<i data-i="up"></i></button
             ><a class="link" href="/podhod/"
-              >Мой подход<i data-i="right"></i
+              >Как мы работаем<i data-i="right"></i
             ></a>
           </div>
         </div>
@@ -242,8 +194,8 @@
           ></iframe>
           <h2 id="review-heading">Отзывы клиентов</h2>
           <p>
-            В Яндекс Картах мои работы и отзывы клиентов пока собраны под
-            названием «Выбор кухни».
+            На Яндекс Картах наша карточка называется «Выбор кухни». Там вы
+            найдёте отзывы и фотографии клиентов.
           </p>
           <a
             class="pill dark"
@@ -278,28 +230,12 @@
             комнаты, прикрепите его к&nbsp;сообщению. Для первого разговора
             точные замеры не&nbsp;нужны.
           </p>
-          <div class="buttons contacts"></div>
+          <div id="contacts"></div>
         </div>
-        <footer>
-          <a href="#home" class="brand"
-            ><img width="36" height="36" src="/mark.svg" alt="" />Выбор
-            мебели</a
-          ><span>Москва</span><a data-factory="" hidden href="/catalog/">Каталог</a><a href="#home">Наверх<i data-i="up"></i></a>
-        </footer>
       </section>
     </main>
-    <dialog id="talk" aria-labelledby="topic">
-      <button class="close circle" aria-label="Закрыть">
-        <i data-i="close"></i>
-      </button>
-      <h2 id="topic">Обсудим проект</h2>
-      <p>
-        Напишите мне в WhatsApp или позвоните. Для начала достаточно рассказать,
-        какую мебель вы хотите и для какой комнаты.
-      </p>
-      <div class="contacts"></div>
-    </dialog>
-    <dialog id="gallery">
+    <div id="root"></div>
+    <dialog id="gallery" aria-label="Фото проекта">
       <button class="close circle" aria-label="Закрыть">
         <i data-i="close"></i></button
       ><img alt="" />
@@ -359,28 +295,17 @@
             ><label><input type="radio" name="finish" value="2" />Шпон</label>
           </div>
         </fieldset>
-        <div class="cost">
-          <small>Демо-расчёт · цены условные</small
+        <div class="cost" hidden>
+          <small>Демо-расчёт · условные ставки</small
           ><output id="total" aria-live="polite"></output
           ><small
             >Шкафы, фасады, фурнитура и столешница. Без техники, доставки и
             монтажа.</small
           >
         </div>
-        <div class="send">
-          <input
-            type="tel"
-            inputmode="tel"
-            autocomplete="tel"
-            aria-label="Телефон для заявки"
-            placeholder="Ваш телефон"
-            maxlength="24"
-            required
-          /><button class="pill dark">Оставить заявку</button>
-        </div>
-        <div class="feedback" role="status"></div>
+        <button type="submit" class="pill dark">Обсудить параметры</button>
       </form>
     </dialog>
-    <script type="module" src="/catalog/factory.js"></script>
+    <script type="module" src="/catalog/app.jsx"></script>
   </body>
 </html>

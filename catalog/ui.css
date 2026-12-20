@@ -248,9 +248,7 @@ label.line {
   margin-left: auto;
   text-align: right;
 }
-.tile .right strong {
-  white-space: nowrap;
-}
+
 .grow {
   flex: 1;
 }
@@ -478,8 +476,7 @@ html:has(dialog[open]) {
 .preview .modalHead {
   background: var(--paper);
 }
-.productCard,
-.tile {
+.productCard {
   padding: 0;
   overflow: hidden;
 }
@@ -582,45 +579,6 @@ dt {
 .promo {
   color: var(--blue);
 }
-.store {
-  padding-top: 24px;
-}
-.detail {
-  max-width: 680px;
-  margin: 17px auto;
-}
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 24px;
-  margin-top: 24px;
-}
-.tile {
-  display: flex;
-  color: var(--ink);
-  flex-direction: column;
-  gap: 16px;
-  justify-content: start;
-  align-items: stretch;
-}
-.tile img {
-  width: 100%;
-  aspect-ratio: 4/3;
-  object-fit: contain;
-  background: var(--pearl);
-}
-.tile > div {
-  padding-inline: 20px;
-}
-.tile .right {
-  margin-top: auto;
-  margin-bottom: 17px;
-  font-variant-numeric: tabular-nums;
-}
-.tile:hover {
-  border-color: var(--blue);
-  text-decoration: none;
-}
 .sr {
   position: absolute;
   width: 1px;
@@ -638,14 +596,8 @@ dt {
   .filters {
     gap: 8px;
   }
-  .tiles {
-    grid-template-columns: repeat(3, 1fr);
-  }
 }
 @media (max-width: 900px) {
-  .tiles {
-    grid-template-columns: repeat(2, 1fr);
-  }
   .mobile {
     display: inline-flex;
   }
@@ -685,28 +637,10 @@ dt {
     gap: 6px;
     min-height: 44px;
   }
-  .tiles,
   .two {
     grid-template-columns: 1fr;
   }
-  .tiles {
-    gap: 16px;
-  }
-  .store .filter {
-    flex: 1;
-    max-width: 100%;
-    overflow: hidden;
-  }
-  .store .finder {
-    flex-basis: 100%;
-  }
-  .store .filters {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .store .finder {
-    grid-column: span 2;
-  }
+
   .drawer,
   .preview {
     height: 100dvh;
@@ -724,9 +658,7 @@ dt {
   .stickyFoot {
     padding-bottom: calc(12px + env(safe-area-inset-bottom));
   }
-  .store .pageTitle {
-    flex-wrap: wrap;
-  }
+
   button,
   a {
     min-width: 44px;
@@ -740,4 +672,13 @@ dt {
     animation: none !important;
     transform: none !important;
   }
+}
+.productImages .film {
+  padding: 10px 12px;
+}
+.enlarged .line {
+  justify-content: center;
+}
+.inquiry .message {
+  white-space: pre-line;
 }

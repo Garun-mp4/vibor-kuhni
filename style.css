@@ -529,15 +529,6 @@ dialog h2 {
   background: #eee;
   z-index: 1;
 }
-#talk .pill {
-  width: 100%;
-  background: #eee;
-  margin-top: 10px;
-}
-#talk .white {
-  color: white;
-  background: #06c;
-}
 #gallery {
   padding: 0;
   background: transparent;
@@ -592,9 +583,8 @@ dialog h2 {
     width: 44px;
     display: grid;
     align-content: center;
-    justify-content: center;
+    justify-content: end;
     gap: 6px;
-    margin-right: -10px;
   }
   #burger span {
     width: 24px;
@@ -881,9 +871,6 @@ dialog h2 {
   .hero .intro p {
     max-width: 23em;
   }
-  .intro .feedback {
-    font-size: 12px;
-  }
 }
 
 #reviews {
@@ -1025,18 +1012,12 @@ dialog h2 {
   font-size: 15px;
 }
 .pill.dark,
-.quick .pill,
-#contact .white,
-#talk .white,
-.send .pill {
+#contact .white {
   background: var(--accent);
   color: white;
 }
 .pill.dark:hover,
-.quick .pill:hover,
-#contact .white:hover,
-#talk .white:hover,
-.send .pill:hover {
+#contact .white:hover {
   background: var(--focus);
 }
 .pill svg {

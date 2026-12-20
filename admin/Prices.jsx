@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { Check, X, Pencil, ArrowRight } from "lucide-react";
 import { useAdmin } from "./context";
 import {
@@ -26,12 +26,17 @@ export function Inline({ p }) {
   const [draft, set] = useState(null);
   const { run, error, busy, setError } = useTask();
   const id = "price-" + p.id;
+  const restoreFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (!draft && restoreFocus.current) {
+      document.getElementById(id)?.focus({ preventScroll: true });
+      restoreFocus.current = false;
+    }
+  }, [draft, id]);
   const cancel = () => {
+    restoreFocus.current = true;
     set(null);
     setError(null);
-    requestAnimationFrame(() =>
-      document.getElementById(id)?.focus({ preventScroll: true }),
-    );
   };
   if (!editable(p)) return <Money p={p} />;
   if (!draft)

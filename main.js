@@ -1,7 +1,4 @@
-import "@fontsource-variable/inter/index.css";
-
-import "./style.css";
-
+import { discuss } from "./catalog/contact";
 const $ = (s) => document.querySelector(s),
   all = (s) => document.querySelectorAll(s);
 const icons = {
@@ -23,33 +20,20 @@ const icons = {
 const icon = (n) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true" fill="${["play", "pause"].includes(n) ? "currentColor" : "none"}" stroke="currentColor" stroke-width="${n === "pause" ? 1 : 1.7}" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[n]}"/></svg>`;
 all("[data-i]").forEach((i) => (i.innerHTML = icon(i.dataset.i)));
-all(".contacts").forEach(
-  (el) =>
-    (el.innerHTML = `<a class="pill white" href="https://wa.me/79774964242?text=Здравствуйте!%20Хочу%20обсудить%20проект%20мебели." target="_blank" rel="noopener">Написать в WhatsApp ${icon("up")}</a><a href="tel:+79774964242" class="pill glass">${icon("phone")} +7 977 496-42-42</a>`),
-);
-const burger = $("#burger");
-function menu(open) {
-  burger.setAttribute("aria-expanded", open);
-  $("header").classList.toggle("open", open);
-}
-burger.onclick = () => menu(burger.getAttribute("aria-expanded") !== "true");
-document.addEventListener("click", (e) => {
-  if (!burger.contains(e.target)) menu(false);
-});
 const scopes = [
   {
     title: "Квартира или дом под ключ",
-    body: "Подберу мебель для всех комнат в едином стиле. Начнём с плана и бюджета, решим, что нужно в каждой комнате, и согласуем материалы.",
+    body: "Начнём с плана квартиры и бюджета. Решим, что нужно в каждой комнате, и подберём мебель и отделку в едином стиле.",
     image: "studio",
     alt: "Визуализация гостиной с обеденной зоной и кухней",
-    action: "Обсудить меблировку",
+    action: "Обставить квартиру",
     topic: "Мебель под ключ",
     hint: "Пришлите план квартиры или напишите, сколько комнат нужно обставить. Обсудим стиль и бюджет.",
-    text: "Хочу обставить квартиру или дом под ключ.",
+    text: "Хочу обставить квартиру под ключ. С чего лучше начать?",
   },
   {
     title: "Мебель для одной комнаты",
-    body: "В спальню подберу кровать, матрас и шкаф. Для кухни-гостиной спроектирую гарнитур и найду диван, стол и стулья, чтобы за столом хватило места всем.",
+    body: "Покажите фото комнаты и скажите, что хотите оставить. Подберём мебель по размерам, проверим, хватит ли места для проходов и открытых дверец.",
     image: "bedroom",
     alt: "Визуализация спальни с кроватью и встроенным шкафом",
     action: "Обсудить комнату",
@@ -59,7 +43,7 @@ const scopes = [
   },
   {
     title: "Отдельный предмет мебели",
-    body: "Нужен диван, кровать, матрас или обеденный стол со стульями? Помогу выбрать размер, форму и отделку, которые подойдут к вашей обстановке.",
+    body: "Измерьте свободное место и пришлите фото интерьера. Поможем выбрать размер, форму и отделку. Если уже нашли модель, укажите её название.",
     image: "dining",
     alt: "Визуализация круглого стола и деревянных стульев",
     action: "Подобрать мебель",
@@ -80,6 +64,7 @@ options.forEach(
       const item = scopes[i];
       panel.querySelector("h3").textContent = item.title;
       panel.querySelector("p").textContent = item.body;
+      panel.querySelector("a").hidden = i !== 2;
       const img = panel.querySelector("img");
       img.alt = item.alt;
       img.src = "/" + item.image + ".webp";
@@ -88,22 +73,8 @@ options.forEach(
         panel.animate([{ opacity: 0.55 }, { opacity: 1 }], { duration: 280 });
     }),
 );
-const talk = $("#talk"),
-  greeting = talk.querySelector("p").textContent;
 all("[data-talk]").forEach(
-  (b) =>
-    (b.onclick = () => {
-      const item = panel.contains(b) ? scopes[choice] : null;
-      $("#topic").textContent = item?.topic || "Обсудим проект";
-      talk.querySelector("p").textContent = item?.hint || greeting;
-      talk.querySelector("a").href =
-        "https://wa.me/79774964242?text=" +
-        encodeURIComponent(
-          "Здравствуйте, Светлана! " +
-            (item?.text || "Хочу обсудить проект мебели."),
-        );
-      talk.showModal();
-    }),
+  (b) => (b.onclick = () => discuss(panel.contains(b) ? scopes[choice] : {})),
 );
 all("dialog").forEach((d) => {
   d.querySelector(".close").onclick = () => d.close();
@@ -154,12 +125,11 @@ video.ontimeupdate = () => {
     );
 };
 document.addEventListener("visibilitychange", play);
+const dialogs = new MutationObserver(play);
 all("dialog").forEach((d) =>
-  new MutationObserver(play).observe(d, {
-    attributes: true,
-    attributeFilter: ["open"],
-  }),
+  dialogs.observe(d, { attributes: true, attributeFilter: ["open"] }),
 );
+dialogs.observe($("#root"), { childList: true });
 new IntersectionObserver(([e]) => {
   visible = e.isIntersecting;
   play();
@@ -195,7 +165,6 @@ $("#origin").onclick = () => openWork(0);
 gallery.querySelector("div button").onclick = () => show(-1);
 gallery.querySelector("div button:last-child").onclick = () => show(1);
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") menu(false);
   if (gallery.open && ["ArrowLeft", "ArrowRight"].includes(e.key))
     show(e.key === "ArrowRight" ? 1 : -1);
 });
@@ -225,7 +194,6 @@ all(".arrows").forEach((el) => {
 });
 import "./calculator.js";
 import "./forms.css";
-import "./paths.css";
 
 const viewer = $("#model"),
   caption = $(".stage small");
@@ -289,7 +257,7 @@ const observer = new IntersectionObserver(
   (entries) => {
     if (entries.some((entry) => entry.isIntersecting)) openViewer();
   },
-  { rootMargin: "1200px" },
+  { rootMargin: "350px" },
 );
 if (location.hash === "#model") {
   openViewer();

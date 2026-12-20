@@ -8,6 +8,7 @@ import Products from "./Products";
 import Editor from "./Editor";
 import Directory from "./Directory";
 import Offers from "./Offers";
+import "../catalog/ui.css";
 import "./admin.css";
 
 function Login({ session, onLogin }) {

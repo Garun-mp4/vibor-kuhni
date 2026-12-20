@@ -1,157 +1,382 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
-import {
-  Brand,
-  Notice,
-  api,
-  Card,
-  Finder,
-  Filter,
-  choices,
-  photo,
-  productUrl,
-  useTask,
-} from "./ui";
-import { byId, normalized, price, phase, applies } from "./model";
+import { createPortal } from "react-dom";
+import { ArrowUpRight, ArrowRight, Phone } from "lucide-react";
+import { Contact } from "./ui";
+import { byId, moscowDate, phase } from "./model";
+import { discuss, phone, tel, whatsapp } from "./contact";
+import { Factory, Partners, Selection } from "./selection";
+import { Detail, List } from "./list";
+import "@fontsource-variable/inter/index.css";
+import "../style.css";
+import "../paths.css";
+import "./public.css";
 
-function Catalog() {
-  const params = new URLSearchParams(location.search);
-  const [db, set] = useState(null),
-    [search, find] = useState(params.get("q") || "");
-  const [factory, setFactory] = useState(params.get("factory") || ""),
-    [category, setCategory] = useState(params.get("category") || "");
-  const { run, error } = useTask();
-  const reload = () => run(async () => set(await api("catalog")));
+const home = !!document.querySelector("#home");
+const factoryId =
+  location.pathname.split("/")[1] === "fabriki" &&
+  location.pathname.split("/")[2];
+const guide = location.pathname.startsWith("/podhod/");
+
+const portal = (id, node) => createPortal(node, document.getElementById(id));
+const initialTitle = document.title;
+const description = document.querySelector("meta[name=description]");
+const initialDescription = description.content;
+function useCatalog() {
+  const [state, set] = useState({});
+  const [attempt, retry] = useState(0);
   useEffect(() => {
-    reload();
-    const refresh = () => {
-      if (!document.hidden) reload();
-    };
-    window.addEventListener("pageshow", refresh);
+    let current;
+    async function load() {
+      current?.abort();
+      const controller = (current = new AbortController());
+      const timer = setTimeout(() => controller.abort(), 9000);
+      try {
+        const response = await fetch("/api/catalog", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) throw Error();
+        const db = await response.json();
+        if (
+          !["products", "categories", "factories", "offers"].every((key) =>
+            Array.isArray(db[key]),
+          )
+        )
+          throw Error();
+        const today = moscowDate();
+        db.offers = db.offers.filter((a) => phase(a, today) === "Действует");
+        if (current === controller) set({ db });
+      } catch {
+        if (current === controller) set({ error: true });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    function refresh() {
+      if (!document.hidden) load();
+    }
+    function restore(e) {
+      if (e.persisted) refresh();
+    }
+    load();
+    document.addEventListener("visibilitychange", refresh);
     window.addEventListener("focus", refresh);
-    const t = setInterval(refresh, 30000);
+    window.addEventListener("pageshow", restore);
+    const timer = setInterval(refresh, 30000);
     return () => {
-      clearInterval(t);
+      current?.abort();
+      current = null;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("focus", refresh);
-      window.removeEventListener("pageshow", refresh);
+      window.removeEventListener("pageshow", restore);
     };
-  }, []);
-  const model = params.get("model");
-  const filters = new URLSearchParams();
-  if (category) filters.set("category", category);
-  if (factory) filters.set("factory", factory);
-  if (search) filters.set("q", search);
-  const back = "/catalog/" + (filters.size ? "?" + filters : "");
+  }, [attempt]);
+  return {
+    ...state,
+    retry: () => {
+      set({});
+      retry((n) => n + 1);
+    },
+  };
+}
+function Header({ db }) {
+  const [open, toggle] = useState(false);
+  const hasPartners = db?.factories.length;
   useEffect(() => {
-    if (!model) history.replaceState(null, "", back);
-  }, [back]);
-  const p = db && byId(db.products, model);
-  const found = db?.products.filter(
-    (p) =>
-      (!factory || factory === p.factory) &&
-      (!category || category === p.category) &&
-      normalized(p.name + " " + p.sku).includes(normalized(search)),
+    function close(e) {
+      if (e.key === "Escape") {
+        if (open) document.querySelector("#burger").focus();
+        toggle(false);
+      } else if (e.type === "click" && !e.target.closest("#burger"))
+        toggle(false);
+    }
+    document.addEventListener("keydown", close);
+    document.addEventListener("click", close);
+    return () => {
+      document.removeEventListener("keydown", close);
+      document.removeEventListener("click", close);
+    };
+  }, [open]);
+  return (
+    <header
+      className={open ? "open" : ""}
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))
+          toggle(false);
+      }}
+    >
+      <a className="brand" href="/">
+        <img src="/mark.svg" alt="" width="34" height="34" />
+        Выбор мебели
+      </a>
+      <a className="quickCatalog" href="/catalog/">
+        Каталог
+      </a>
+      <button
+        id="burger"
+        aria-controls="menu"
+        aria-label="Меню"
+        aria-expanded={open}
+        onClick={() => toggle(!open)}
+      >
+        <span />
+        <span />
+      </button>
+      <nav id="menu">
+        <a href="/catalog/">Каталог</a>
+        <a href="/#projects">Проекты</a>
+        <a href="/#services">Услуги</a>
+        {hasPartners > 0 && <a href="/#partners">Фабрики</a>}
+        <a href="/#about">О компании</a>
+        <a href="/#contact">Контакты</a>
+      </nav>
+      <a className="tel" href={tel} aria-label={"Позвонить " + phone}>
+        <Phone />
+        <span>{phone}</span>
+      </a>
+    </header>
   );
-  const chosen = db && byId(db.factories, p?.factory || factory);
+}
+function Contacts() {
+  return (
+    <div className="buttons">
+      <a
+        className="pill white"
+        href={whatsapp("Здравствуйте! Хочу подобрать мебель.")}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Написать в WhatsApp <ArrowUpRight />
+      </a>
+      <a href={tel} className="pill glass">
+        <Phone />
+        {phone}
+      </a>
+    </div>
+  );
+}
+function Footer() {
+  return (
+    <footer>
+      <a className="brand" href="/">
+        <img width="34" height="34" src="/mark.svg" alt="" />
+        Выбор мебели
+      </a>
+      <a href="/catalog/">Каталог</a>
+      <a href="/podhod/">Услуги</a>
+      <a href="/#reviews">Отзывы</a>
+      <a href={tel}>{phone}</a>
+      <a href="#">Наверх ↑</a>
+    </footer>
+  );
+}
+function Status({ error, retry }) {
+  return (
+    <section className="empty" role="status">
+      {error ? (
+        <>
+          <h2>Каталог временно недоступен</h2>
+          <p>
+            Можно повторить загрузку или обсудить подбор по фото и размерам.
+          </p>
+          <div className="buttons">
+            <button className="pill dark" onClick={retry}>
+              Повторить
+            </button>
+            <button className="more" onClick={() => discuss({})}>
+              Подобрать мебель
+            </button>
+          </div>
+        </>
+      ) : (
+        "Загружаем каталог…"
+      )}
+    </section>
+  );
+}
+function Home({ db, error, retry }) {
+  const empty = error || db?.products.length === 0;
+  useLayoutEffect(() => {
+    document.querySelector(".cost").hidden = !db?.demo;
+    document.querySelector("#calc form").dispatchEvent(new Event("input"));
+    if (!db && !error) return;
+    const target =
+      location.hash && document.getElementById(location.hash.slice(1));
+    if (target) target.scrollIntoView({ behavior: "instant" });
+  }, [!!db, db?.demo, error]);
   return (
     <>
-      <header className="top">
-        <div className="wrap between">
-          <Brand />
-          <a href="/">Главная</a>
-        </div>
-      </header>
-      <main className="wrap store">
-        {db?.demo && (
-          <small>
-            Тестовая витрина · Примеры моделей и цен, условия не согласованы с
-            фабриками
-          </small>
-        )}
-        {error ? (
-          <Notice error={error} retry={reload} />
-        ) : !db ? (
-          "Загрузка каталога…"
-        ) : model ? (
-          <div className="detail stack">
-            <div className="between">
-              <a className="line" href={back}>
-                <ArrowLeft />
-                Каталог
-              </a>
-              {p && (
-                <a href={"/catalog/?factory=" + p.factory}>
-                  Все модели · {chosen.name}
-                </a>
-              )}
-            </div>
-            {p ? <Card db={db} p={p} /> : <h1>Модель недоступна</h1>}
-          </div>
+      {portal("mast", <Header db={db} />)}
+      {portal(
+        "start",
+        empty ? (
+          <button className="pill dark" onClick={() => discuss({})}>
+            Подобрать мебель <ArrowUpRight />
+          </button>
         ) : (
           <>
-            <div className="pageTitle between">
-              <h1>{chosen ? "Мебель · " + chosen.name : "Каталог мебели"}</h1>
-              {["mgs", "renessans"].includes(chosen?.id) && (
-                <a className="line" href={"/fabriki/" + chosen.id + "/"}>
-                  О фабрике <ArrowUpRight />
-                </a>
-              )}
-            </div>
-            <div className="filters">
-              <Finder value={search} onChange={find} />
-              <Filter
-                label="Категория"
-                options={choices(db.categories, "Все категории")}
-                value={category}
-                onChange={setCategory}
-              />
-              <Filter
-                label="Фабрика"
-                options={choices(db.factories, "Все фабрики")}
-                value={factory}
-                onChange={setFactory}
-              />
-              {filters.size > 0 && <a href="/catalog/">Сбросить</a>}
-            </div>
-            <div className="tiles">
-              {found.map((p) => (
-                <a
-                  href={productUrl(p) + (filters.size ? "&" + filters : "")}
-                  key={p.id}
-                  className="panel tile"
-                >
-                  <img src={photo(p.cover, true)} alt="" loading="lazy" />
-                  <div>
-                    <small>{byId(db.factories, p.factory).name}</small>
-                    <h3>{p.name}</h3>
-                    {db.offers
-                      .filter((a) => phase(a) === "Действует" && applies(a, p))
-                      .map((a) => (
-                        <small className="promo" key={a.id}>
-                          {a.name}
-                        </small>
-                      ))}
-                  </div>
-                  <div className="right">
-                    <strong>{price(p)}</strong>
-                    {p.amount !== null && <small> / {p.unit}</small>}
-                  </div>
-                </a>
-              ))}
-            </div>
-            {!found.length && (
-              <div className="empty panel">
-                <h2>
-                  {filters.size ? "Ничего не найдено" : "Каталог пока пуст"}
-                </h2>
-                {!!filters.size && <a href="/catalog/">Сбросить фильтры</a>}
-              </div>
-            )}
+            <a className="pill dark" href="/catalog/">
+              Смотреть каталог <ArrowRight />
+            </a>
+            <button className="pill glass" onClick={() => discuss({})}>
+              Обсудить проект
+            </button>
           </>
-        )}
-      </main>
+        ),
+      )}
+      {portal(
+        "selection",
+        db ? (
+          db.products.length > 0 && <Selection db={db} />
+        ) : (
+          <Status error={error} retry={retry} />
+        ),
+      )}
+      {portal("partners", <Partners db={db} />)}
+      {portal("contacts", <Contacts />)}
+      <Footer />
     </>
   );
 }
-createRoot(document.getElementById("root")).render(<Catalog />);
+function Guide() {
+  return (
+    <>
+      <div className="partnerIntro">
+        <div>
+          <small>Услуги · Москва</small>
+          <h1>Как мы подбираем мебель</h1>
+          <p>
+            Начнём с плана квартиры или фотографии комнаты. Расскажите, что
+            хотите оставить и сколько готовы потратить.
+          </p>
+          <button className="pill dark" onClick={() => discuss({})}>
+            Обсудить проект <ArrowUpRight />
+          </button>
+        </div>
+        <figure>
+          <img src="/studio.webp" alt="Визуализация кухни-гостиной" />
+          <figcaption>Визуализация интерьера</figcaption>
+        </figure>
+      </div>
+      <div className="steps">
+        <section>
+          <h2>Подбор и дизайн-проект</h2>
+          <p>
+            Если за столом по выходным собирается вся семья, проверим, хватит ли
+            места для стульев и прохода к кухне. Предложим готовые модели или
+            поможем с дизайн-проектом мебели на заказ. Сопоставим образцы
+            отделки с полом и стенами.
+          </p>
+        </section>
+        <section>
+          <h2>Замер и расчёт</h2>
+          <p>
+            Организуем замер. Сверим размеры, расположение розеток и открывание
+            дверей. Согласуем материалы, наполнение и фурнитуру. Покажем, что
+            входит в стоимость, и отдельно обсудим доставку и сборку.
+          </p>
+        </section>
+        <section>
+          <h2>Изготовление и сборка</h2>
+          <p>
+            Для индивидуального заказа зафиксируем комплектацию, цену и сроки в
+            договоре. Передадим проект на фабрику. Когда мебель будет готова,
+            согласуем детали доставки и организуем сборку.
+          </p>
+        </section>
+        <a className="more" href="/#projects">
+          Готовые проекты <ArrowRight />
+        </a>
+      </div>
+    </>
+  );
+}
+function App() {
+  const params = new URLSearchParams(location.search);
+  const detail = params.has("model");
+  const state = useCatalog();
+  const { db } = state;
+  const [topic, set] = useState(null);
+  const factory = db && byId(db.factories, topic?.factory);
+  useEffect(() => {
+    const open = (e) => set(e.detail);
+    document.addEventListener("discuss", open);
+    return () => document.removeEventListener("discuss", open);
+  }, []);
+  useEffect(() => {
+    if (topic?.factory && !factory) set(null);
+    if (home || guide) return;
+    const item =
+      db &&
+      (factoryId
+        ? byId(db.factories, factoryId)
+        : byId(db.products, params.get("model")));
+    document.title = item
+      ? item.name + " · Выбор мебели"
+      : db && (detail || factoryId)
+        ? "Страница недоступна · Выбор мебели"
+        : initialTitle;
+    description.content = item
+      ? item.description ||
+        "Подбор мебели фабрики " +
+          item.name +
+          " в Москве. Модели и комплектации."
+      : initialDescription;
+  }, [db, topic]);
+  return (
+    <>
+      {home ? (
+        <Home {...state} />
+      ) : (
+        <>
+          <div className="mast">
+            <Header db={db} />
+          </div>
+          <main className="shop">
+            {guide ? (
+              <Guide />
+            ) : !db ? (
+              <>
+                <h1>{factoryId ? "Мебель фабрики" : "Каталог мебели"}</h1>
+                <Status {...state} />
+              </>
+            ) : factoryId ? (
+              <Factory db={db} id={factoryId} />
+            ) : detail ? (
+              <Detail db={db} params={params} />
+            ) : (
+              <List db={db} params={params} />
+            )}
+          </main>
+          <section className="end">
+            <h2>Нужна помощь с выбором?</h2>
+            <p>
+              Пришлите размеры, фото комнаты или план квартиры. Если их пока
+              нет, расскажите, какую мебель ищете.
+            </p>
+            <Contacts />
+          </section>
+          <Footer />
+        </>
+      )}
+      {topic && (!topic.factory || factory) && (
+        <Contact
+          {...(factory
+            ? {
+                local: db.demo,
+                topic: "Подбор мебели",
+                text:
+                  "Меня интересует мебель фабрики «" +
+                  factory.name +
+                  "». Помогите с подбором.",
+              }
+            : topic)}
+          close={() => set(null)}
+        />
+      )}
+    </>
+  );
+}
+createRoot(document.querySelector("#root")).render(<App />);

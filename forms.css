@@ -1,69 +1,10 @@
-.quick,
-.quick label,
-.under,
-.under > *,
-.measure,
-.send {
+.measure {
   display: flex;
   align-items: center;
 }
-.quick {
-  border: 1px solid #ffffff65;
-  background: #17171780;
-  backdrop-filter: blur(20px);
-  border-radius: 60px;
-  padding: 5px;
-  width: min(462px, 100%);
-  gap: 8px;
-}
-.quick:focus-within {
-  border-color: white;
-}
-.quick label {
-  flex: 1;
-  min-width: 0;
-  padding-left: 17px;
-  gap: 12px;
-}
-input {
-  font: inherit;
-  color: inherit;
-  min-width: 0;
-}
-input[type="tel"] {
-  background: none;
-  border: none;
+#calc .pill {
   width: 100%;
-  font-size: 16px;
-  outline: none;
-}
-.quick input::placeholder {
-  color: #ffffffe3;
-}
-.quick .pill {
-  min-height: 48px;
-}
-.under {
-  gap: 26px;
-  margin-top: 12px;
-  font-size: 15px;
-  font-weight: 500;
-}
-.under > * {
-  min-height: 44px;
-  gap: 8px;
-}
-.under > *:hover,
-nav button:hover {
-  opacity: 0.74;
-}
-.feedback {
-  font-size: 14px;
-}
-.intro .feedback {
-  position: absolute;
-  max-width: 85vw;
-  text-shadow: 0 1px 5px #000;
+  margin-top: 18px;
 }
 #model .dark {
   display: flex;
@@ -172,52 +113,7 @@ legend,
   font-size: clamp(21px, 5.9vw, 30px);
   margin: 2px 0 6px;
 }
-.send {
-  gap: 10px;
-  margin-top: 18px;
-}
-.send input {
-  flex: 1;
-  background: var(--soft);
-  border-radius: 50px;
-  padding: 0 16px;
-  height: 52px;
-}
-.send input:focus {
-  outline: 2px solid #06c;
-}
-.send button {
-  background: #06c;
-  min-height: 52px;
-}
-#calc .feedback:not(:empty) {
-  margin-top: 12px;
-  color: #085db0;
-}
 @media (max-width: 700px) {
-  .quick {
-    gap: 0;
-    max-width: 420px;
-    padding: 4px;
-  }
-  .quick label {
-    padding-left: 12px;
-    gap: 6px;
-  }
-  .quick .pill {
-    min-height: 46px;
-    padding: 0 14px;
-    gap: 7px;
-  }
-  .under {
-    gap: 18px;
-    font-size: 14px;
-    margin-top: 6px;
-  }
-  .under svg,
-  .quick svg {
-    width: 17px;
-  }
   #calc {
     padding: 23px 17px;
   }
@@ -233,40 +129,8 @@ legend,
   .choices label {
     font-size: 12px;
   }
-  .send {
-    flex-direction: column;
-  }
-  .send button,
-  .send input {
-    width: 100%;
-    flex: auto;
-    height: 46px;
-    min-height: 46px;
-  }
   .cost {
     padding: 14px;
-  }
-}
-@media (max-width: 440px) {
-  .quick label i,
-  .quick button i {
-    display: none;
-  }
-  .quick label {
-    padding-left: 8px;
-  }
-  .under {
-    font-size: 13px;
-  }
-}
-@media (max-width: 365px) {
-  .under {
-    gap: 12px;
-    font-size: 12px;
-  }
-  .quick .pill {
-    padding: 0 11px;
-    font-size: 12px;
   }
 }
 @media (max-height: 740px) and (max-width: 700px) {
