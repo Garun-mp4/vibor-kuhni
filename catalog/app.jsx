@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
-import { ArrowUpRight, ArrowRight, Phone } from "lucide-react";
+import { ArrowUpRight, ArrowRight, ArrowLeft, Phone } from "lucide-react";
 import { Contact } from "./ui";
 import { byId, moscowDate, phase } from "./model";
 import { discuss, phone, tel, whatsapp } from "./contact";
@@ -225,6 +225,89 @@ function Status({ error, retry }) {
     </section>
   );
 }
+function MobileReviews() {
+  const [data, setData] = useState(null);
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    const narrow = matchMedia("(max-width: 940px)");
+    const controller = new AbortController();
+    async function load() {
+      if (!narrow.matches) return;
+      narrow.removeEventListener("change", load);
+      try {
+        const response = await fetch("/api/reviews", {
+          signal: controller.signal,
+        });
+        if (response.ok) setData(await response.json());
+      } catch {
+        // The direct links to Yandex Maps remain available offline.
+      }
+    }
+    narrow.addEventListener("change", load);
+    load();
+    return () => {
+      controller.abort();
+      narrow.removeEventListener("change", load);
+    };
+  }, []);
+  if (!data) return null;
+  const { rating, count, reviews } = data;
+  const review = reviews[index];
+  return (
+    <>
+      {portal(
+        "mobile-rating",
+        <div className="rating-summary">
+          <strong>
+            <span aria-hidden="true">★</span> {rating}
+          </strong>
+          <div>
+            Яндекс Карты<small>{count}</small>
+          </div>
+        </div>,
+      )}
+      {review &&
+        portal(
+          "mobile-reviews",
+          <article className="review-card">
+            {reviews.length > 1 && (
+              <div className="arrows">
+                <small>
+                  {index + 1} из {reviews.length}
+                </small>
+                <button
+                  className="circle"
+                  aria-label="Предыдущий отзыв"
+                  disabled={!index}
+                  onClick={() => setIndex(index - 1)}
+                >
+                  <ArrowLeft />
+                </button>
+                <button
+                  className="circle"
+                  aria-label="Следующий отзыв"
+                  disabled={index === reviews.length - 1}
+                  onClick={() => setIndex(index + 1)}
+                >
+                  <ArrowRight />
+                </button>
+              </div>
+            )}
+            <div aria-live="polite" aria-atomic="true">
+              <strong>{review.name}</strong>
+              <small>{review.date}</small>
+              {review.stars > 0 && (
+                <span aria-label={review.stars + " из 5"} role="img">
+                  {"★".repeat(review.stars)}
+                </span>
+              )}
+              <p>{review.text}</p>
+            </div>
+          </article>,
+        )}
+    </>
+  );
+}
 function Home({ db, error, retry }) {
   const empty = error || db?.products.length === 0;
   useLayoutEffect(() => {
@@ -238,6 +321,7 @@ function Home({ db, error, retry }) {
   return (
     <>
       {portal("mast", <Header db={db} />)}
+      <MobileReviews />
       {portal(
         "start",
         empty ? (

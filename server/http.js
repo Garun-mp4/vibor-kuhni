@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
 import { createAuth } from "./auth.js";
+import { getReviews } from "./reviews.js";
 import { readFile, readdir } from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import { join, extname } from "node:path";
@@ -159,6 +160,7 @@ export async function serve(home, { port = 5187, fixtures } = {}) {
         return json(store.read());
       }
       if (path === "/api/catalog") return json(store.public());
+      if (path === "/api/reviews") return json(await getReviews());
       if (path.startsWith("/api/photo/")) {
         const id = path.slice("/api/photo/".length);
         if (url.searchParams.has("private")) auth();

@@ -868,6 +868,10 @@ dialog h2 {
   display: block;
   border: 0;
 }
+#mobile-rating,
+#mobile-reviews {
+  display: none;
+}
 .review-feed {
   width: 100%;
   height: clamp(580px, 78svh, 840px);
@@ -932,8 +936,51 @@ dialog h2 {
     grid-template-columns: 1fr;
     padding-block: 68px;
   }
-  .review-feed {
-    height: clamp(520px, 72svh, 740px);
+  #reviews iframe {
+    display: none;
+  }
+  #mobile-rating:not(:empty),
+  #mobile-reviews:not(:empty) {
+    display: block;
+    min-width: 0;
+  }
+  .rating-summary {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-weight: 550;
+  }
+  .rating-summary strong {
+    white-space: nowrap;
+    font-size: 30px;
+  }
+  .rating-summary span,
+  .review-card span {
+    color: #ffb800;
+  }
+  .rating-summary small,
+  .review-card small {
+    display: block;
+    font-size: 14px;
+    font-weight: 400;
+    color: #606065;
+  }
+  .review-card {
+    padding: clamp(18px, 5vw, 32px);
+    border-radius: 22px;
+    background: var(--soft);
+    overflow-wrap: anywhere;
+  }
+  .review-card span {
+    display: block;
+    letter-spacing: 2px;
+    margin-block: 10px;
+  }
+  .review-card .arrows {
+    margin-bottom: 12px;
+  }
+  .review-card .arrows small {
+    margin-right: auto;
   }
   .feedback-intro h2 {
     margin-top: 20px;
@@ -1154,11 +1201,6 @@ footer {
   }
   #reviews {
     padding-block: 56px;
-  }
-  .review-feed {
-    /* Keep the Yandex links readable by using the side margins on narrow screens. */
-    width: clamp(100%, 304px, 100% + 2 * var(--pad) - 4px);
-    justify-self: center;
   }
   #works strong {
     font-size: 20px;

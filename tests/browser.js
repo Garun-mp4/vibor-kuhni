@@ -24,6 +24,18 @@ await ctx.route("**/*", (route) =>
     : route.abort(),
 );
 ctx.setDefaultTimeout(5000);
+await ctx.route("**/api/reviews", (route) =>
+  route.fulfill({
+    json: {
+      rating: "4,5",
+      count: "2 отзыва",
+      reviews: [
+        { name: "Анна", text: "Первый отзыв", stars: 4 },
+        { name: "Иван", text: "Длинный отзыв ".repeat(80), stars: 5 },
+      ],
+    },
+  }),
+);
 const issues = [];
 ctx.on("page", (page) => {
   page.on("pageerror", (e) => {
@@ -596,6 +608,20 @@ async function publicPaths() {
   await visit("/");
   await l(".categories").waitFor();
   await check();
+  await l(".rating-summary").waitFor();
+  assert.equal(await l("#reviews iframe:visible").count(), 0);
+  await click("Следующий отзыв", p);
+  await see("Иван", p);
+  await check();
+  assert(
+    await l(".review-card p").evaluate(
+      (el) =>
+        el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth,
+    ),
+  );
+  await click("Предыдущий отзыв", p);
+  await see("Первый отзыв", p);
+  await p.evaluate(() => scrollTo(0, 0));
   assert.equal(await l(".category").count(), 4);
   assert(
     !/Новая обивка|Планировка кухни|Пудра|Модуль|Светлан|2017/.test(
