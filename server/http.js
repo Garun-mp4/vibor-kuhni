@@ -42,8 +42,9 @@ async function body(req, photo) {
   check(false, "Не удалось прочитать данные.", 400);
 }
 
-export async function serve(home, { port = 5186, demo = false } = {}) {
-  const store = await openStore(home, demo);
+export async function serve(home, { port = 5187, fixtures } = {}) {
+  const store = await openStore(home, fixtures);
+  const demo = Boolean(fixtures);
   const assets = new Map();
   for (const f of await readdir(dist, { recursive: true })) {
     if (Object.hasOwn(types, extname(f)))

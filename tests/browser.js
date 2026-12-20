@@ -5,6 +5,7 @@ import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { serve } from "../server/http.js";
+import { examplesFor } from "./fixtures.js";
 
 const home = await mkdtemp(join(tmpdir(), "vk-browser-"));
 const password = randomUUID();
@@ -12,7 +13,7 @@ const email = "admin@example.ru";
 const browser = await chromium.launch({
   args: ["--enable-unsafe-swiftshader"],
 });
-let host = await serve(home, { port: 0, demo: true });
+let host = await serve(home, { port: 0, fixtures: examplesFor });
 const ctx = await browser.newContext({
   locale: "ru-RU",
   viewport: { width: 1440, height: 960 },
@@ -266,7 +267,7 @@ try {
   await shop.close();
   console.log("Черновик, проверка, фото, карточка и фабрика");
   await stop();
-  host = await serve(home, { port: 0, demo: true });
+  host = await serve(home, { port: 0, fixtures: examplesFor });
   await login(false);
   const restored = await get(sku);
   assert.deepEqual(restored, created);

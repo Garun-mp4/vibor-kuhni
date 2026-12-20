@@ -1,18 +1,20 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { serve } from "./http.js";
-const demo = process.argv.includes("--demo");
+import { redirectOldLinks } from "./redirect.js";
 const home = join(
   process.env.LOCALAPPDATA || join(homedir(), ".local", "share"),
   "VyborKuhni",
-  demo ? "demo" : "catalog",
+  "catalog",
 );
-const { url } = await serve(home, {
-  demo,
-  port: demo ? 5186 : 5187,
+const { url, server } = await serve(home);
+const redirect = redirectOldLinks(url);
+redirect.on("error", (e) => {
+  console.warn("Старый адрес 5186 недоступен. Используйте", url, e.code);
 });
+server.on("close", () => redirect.close());
 console.log(
-  demo ? "Тестовый каталог" : "Локальный каталог",
+  "Локальный каталог",
   home,
   "\nУправление",
   url + "/admin/",

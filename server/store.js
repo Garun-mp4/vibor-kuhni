@@ -1,7 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
-import { directories, examplesFor } from "./demo.js";
 import { imageStore } from "./photos.js";
 import {
   visible,
@@ -161,7 +160,21 @@ function publicView(db) {
   };
 }
 
-export async function openStore(home, demo) {
+const directories = {
+  categories: [
+    ["beds", "Кровати", "bed"],
+    ["kitchens", "Кухни", "kitchen"],
+    ["tables", "Столы", "table"],
+    ["wardrobes", "Шкафы", "other"],
+    ["sofas", "Диваны", "other"],
+  ].map(([id, name, template]) => ({ id, name, template, visible: true })),
+  factories: [
+    { id: "mgs", name: "МГС", visible: true },
+    { id: "renessans", name: "Ренессанс", visible: true },
+  ],
+};
+
+export async function openStore(home, fixtures) {
   const images = imageStore(home);
   const sql = new DatabaseSync(join(home, "catalog.sqlite"));
   sql.exec(
@@ -203,7 +216,7 @@ export async function openStore(home, demo) {
     return id;
   }
   if (!setting("initialized")) {
-    const seed = demo ? await examplesFor(images) : {};
+    const seed = fixtures ? await fixtures(images) : {};
     transaction(() => {
       init("initialized", "yes");
       for (const [kind, rows] of Object.entries({ ...directories, ...seed }))
@@ -216,7 +229,7 @@ export async function openStore(home, demo) {
       categories: [],
       factories: [],
       offers: [],
-      demo,
+      demo: Boolean(fixtures),
     };
     for (const row of sql
       .prepare(

@@ -179,19 +179,6 @@ const examples = [
     ["interiors/ivory-detail.webp"],
   ],
 ];
-export const directories = {
-  categories: [
-    ["beds", "Кровати", "bed"],
-    ["kitchens", "Кухни", "kitchen"],
-    ["tables", "Столы", "table"],
-    ["wardrobes", "Шкафы", "other"],
-    ["sofas", "Диваны", "other"],
-  ].map(([id, name, template]) => ({ id, name, template, visible: true })),
-  factories: [
-    { id: "mgs", name: "МГС", visible: true },
-    { id: "renessans", name: "Ренессанс", visible: true },
-  ],
-};
 export async function examplesFor(images) {
   const products = [];
   for (const [

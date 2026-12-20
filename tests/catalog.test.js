@@ -8,6 +8,8 @@ import { randomUUID, scryptSync } from "node:crypto";
 import sharp from "sharp";
 import { openStore } from "../server/store.js";
 import { serve } from "../server/http.js";
+import { redirectOldLinks } from "../server/redirect.js";
+import { once } from "node:events";
 import {
   parsePrice,
   rub,
@@ -143,6 +145,27 @@ test("Чистый старт, проверка данных, защита св�
   assert(reopened.images.has(id));
   reopened.close();
 });
+test("Старые ссылки ведут к общей витрине и админке с сохранением фильтров", async (t) => {
+  const origin = "http://127.0.0.1:5187";
+  const redirect = redirectOldLinks(origin, 0);
+  await once(redirect, "listening");
+  t.after(() => redirect.close());
+  const old = "http://127.0.0.1:" + redirect.address().port;
+  for (const path of [
+    "/",
+    "/admin/",
+    "/catalog/?category=kitchens&factory=mgs",
+  ]) {
+    const response = await fetch(old + path, { redirect: "manual" });
+    assert.equal(response.status, 302);
+    assert.equal(response.headers.get("location"), origin + path);
+  }
+  const post = await fetch(old + "/api/change", {
+    method: "POST",
+    redirect: "manual",
+  });
+  assert.equal(post.status, 405);
+});
 test("HTTP — настройка, авторизация, загрузка, изоляция и выход", async (t) => {
   const home = await mkdtemp(join(tmpdir(), "vybor-http-"));
   const { server, url } = await serve(home, { port: 0 });
@@ -206,6 +229,40 @@ test("HTTP — настройка, авторизация, загрузка, и�
   const full = url + "/api/photo/" + id;
   assert.equal((await fetch(full)).status, 404);
   assert.equal((await fetch(full + "?private")).status, 401);
+  const catalog = async () => (await fetch(url + "/api/catalog")).json();
+  const save = async (entry) => {
+    const response = await send("change", {
+      action: "save",
+      kind: "products",
+      entry,
+    });
+    assert.equal(response.status, 200);
+    return (await response.json()).db.products[0];
+  };
+  assert.equal((await catalog()).demo, false);
+  assert.deepEqual((await catalog()).products, []);
+  const draft = await save({
+    ...emptyProduct(),
+    name: "Проект из админки",
+    category: "kitchens",
+    factory: "mgs",
+    description: "Кухня по размерам",
+    mode: "request",
+    amount: null,
+    photos: [id],
+    cover: id,
+  });
+  assert.deepEqual((await catalog()).products, []);
+  const live = await save({ ...draft, status: "live" });
+  assert.deepEqual(
+    (await catalog()).products.map((p) => p.id),
+    [live.id],
+  );
+  assert.equal((await fetch(full)).status, 200);
+  await save({ ...live, status: "hidden" });
+  assert.deepEqual((await catalog()).products, []);
+  assert.equal((await fetch(full)).status, 404);
+  assert.equal((await fetch(url + "/catalog/?model=" + live.id)).status, 404);
   for (const small of [true, false]) {
     const result = await fetch(full + "?private" + (small ? "&small" : ""), {
       headers: { cookie },
