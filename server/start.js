@@ -7,7 +7,7 @@ const home = join(
   "VyborKuhni",
   demo ? "demo" : "catalog",
 );
-const { url, setupFile } = await serve(home, {
+const { url } = await serve(home, {
   demo,
   port: demo ? 5186 : 5187,
 });
@@ -19,4 +19,3 @@ console.log(
   "\nВитрина",
   url + "/catalog/",
 );
-if (setupFile) console.log("Код первого входа находится в файле", setupFile);

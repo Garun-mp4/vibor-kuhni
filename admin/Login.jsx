@@ -2,42 +2,31 @@ import React, { useLayoutEffect, useRef, useState } from "react";
 import { Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { Brand, Visit, Field, Icon, Notice, api, useTask } from "../catalog/ui";
 
-function Password({ setup, repeat = false }) {
+function Password({ setup }) {
   const [shown, show] = useState(false);
-  const name = repeat ? "repeat" : "password";
-  const label = repeat
-    ? "Повторите пароль"
-    : setup
-      ? "Придумайте пароль"
-      : "Пароль";
   return (
     <div className="field">
-      <label htmlFor={name}>
-        <span>{label}</span>
+      <label htmlFor="password">
+        <span>{setup ? "Придумайте пароль" : "Пароль"}</span>
       </label>
       <div className="password">
         <input
-          id={name}
-          name={name}
+          id="password"
+          name="password"
           required
           type={shown ? "text" : "password"}
           autoComplete={setup ? "new-password" : "current-password"}
           minLength={setup ? 10 : undefined}
           maxLength={128}
-          aria-describedby={setup && !repeat ? "passwordHint" : undefined}
+          aria-describedby={setup ? "passwordHint" : undefined}
         />
         <Icon
           icon={shown ? EyeOff : Eye}
-          label={
-            (shown ? "Скрыть" : "Показать") +
-            (repeat ? " повтор пароля" : " пароль")
-          }
+          label={shown ? "Скрыть пароль" : "Показать пароль"}
           onClick={() => show(!shown)}
         />
       </div>
-      {setup && !repeat && (
-        <small id="passwordHint">От 10 до 128 символов</small>
-      )}
+      {setup && <small id="passwordHint">От 10 до 128 символов</small>}
     </div>
   );
 }
@@ -52,12 +41,11 @@ export default function Login({ session, resume = false, onLogin }) {
 
   function submit(e) {
     e.preventDefault();
-    const { email, password, repeat, code } = Object.fromEntries(
+    const { email, password } = Object.fromEntries(
       new FormData(e.currentTarget),
     );
     run(async () => {
-      if (setup && password !== repeat) throw new Error("Пароли не совпадают.");
-      const result = await api("login", { email, password, code });
+      const result = await api("login", { email, password });
       await onLogin(result);
     });
   }
@@ -87,27 +75,12 @@ export default function Login({ session, resume = false, onLogin }) {
           останется прежним.
         </p>
       )}
-      {setup && (
-        <>
-          <small>
-            Откройте файл в Проводнике и скопируйте код. Он нужен только один
-            раз.
-          </small>
-          <code>
-            %LOCALAPPDATA%\VyborKuhni\{demo ? "demo" : "catalog"}
-            \first-login.txt
-          </code>
-          <Field label="Код первого входа">
-            <input autoFocus required name="code" autoComplete="off" />
-          </Field>
-        </>
-      )}
       <Field label="Электронная почта">
         <input
           type="email"
           name="email"
           required
-          autoFocus={!setup}
+          autoFocus
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
@@ -117,7 +90,6 @@ export default function Login({ session, resume = false, onLogin }) {
         />
       </Field>
       <Password setup={setup} />
-      {setup && <Password setup repeat />}
       <Notice error={error} />
       <button className="primary" type="submit" disabled={busy}>
         {busy

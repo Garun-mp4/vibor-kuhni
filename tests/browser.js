@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdtemp, readFile, mkdir, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { serve } from "../server/http.js";
@@ -57,15 +57,10 @@ async function login(first) {
   );
   await fill("[name=email]", email);
   await fill("[name=password]", password);
+  assert.equal(await loc(".login input").count(), 2);
   if (first) {
-    await fill("[name=code]", await readFile(host.setupFile, "utf8"));
-    await fill("[name=repeat]", randomUUID());
-    await click("Сохранить и войти");
-    await see("Пароли не совпадают.");
-    await fill("[name=repeat]", password);
     await click("Сохранить и войти");
   } else {
-    assert.equal(await loc(".login input").count(), 2);
     await click("Показать пароль");
     assert.equal(await loc("[name=password]").getAttribute("type"), "text");
     await click("Скрыть пароль");

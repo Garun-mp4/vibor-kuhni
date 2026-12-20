@@ -219,13 +219,6 @@ label.line {
 .error button {
   min-height: 44px;
 }
-.login code {
-  background: var(--paper);
-  font-size: 14px;
-  padding: 12px;
-  border-radius: var(--sm);
-  user-select: all;
-}
 .line,
 .between {
   display: flex;

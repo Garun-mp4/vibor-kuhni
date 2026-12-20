@@ -1,7 +1,5 @@
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import { rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import { check } from "./store.js";
 
 const derive = promisify(scrypt);
@@ -46,11 +44,7 @@ function normalizeEmail(value) {
   return email;
 }
 
-export function createAuth(store, home) {
-  const setupFile = join(home, "first-login.txt");
-  const key = store.setting("account")
-    ? null
-    : randomBytes(24).toString("base64url");
+export function createAuth(store) {
   let failed = 0,
     blocked = 0,
     busy = false;
@@ -68,7 +62,7 @@ export function createAuth(store, home) {
     );
     const record = store.setting("account");
     const email = normalizeEmail(data.email);
-    const { password, code } = data;
+    const { password } = data;
     const validLength =
       typeof password === "string" &&
       password.length >= 10 &&
@@ -82,21 +76,20 @@ export function createAuth(store, home) {
       );
     busy = true;
     try {
-      const valid = record
-        ? validLength && (await matches(record, email, password))
-        : key && typeof code === "string" && code.trim() === key;
-      if (!valid) {
+      if (
+        record &&
+        (!validLength || !(await matches(record, email, password)))
+      ) {
         if (++failed >= 6) {
           blocked = Date.now() + 60000;
           failed = 0;
         }
-        check(false, record ? invalid : "Проверьте код первого входа.", 403);
+        check(false, invalid, 403);
       }
       if (!record || legacy(record)) {
         const salt = randomBytes(24).toString("base64url");
         const hash = (await derive(password, salt, 64, params)).toString("hex");
         store.saveAccount(record, { email, salt, hash });
-        if (!record) await rm(setupFile, { force: true });
       }
       failed = 0;
     } finally {
@@ -104,13 +97,5 @@ export function createAuth(store, home) {
     }
   }
 
-  return {
-    mode,
-    login,
-    async prepare() {
-      if (!key) return null;
-      await writeFile(setupFile, key, { mode: 0o600 });
-      return setupFile;
-    },
-  };
+  return { mode, login };
 }

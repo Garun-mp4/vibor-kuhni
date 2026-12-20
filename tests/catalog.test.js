@@ -145,7 +145,7 @@ test("Чистый старт, проверка данных, защита св�
 });
 test("HTTP — настройка, авторизация, загрузка, изоляция и выход", async (t) => {
   const home = await mkdtemp(join(tmpdir(), "vybor-http-"));
-  const { server, url, setupFile } = await serve(home, { port: 0 });
+  const { server, url } = await serve(home, { port: 0 });
   t.after(
     () =>
       new Promise((resolve) => {
@@ -165,7 +165,9 @@ test("HTTP — настройка, авторизация, загрузка, и�
   for (const route of ["change", "upload", "logout"])
     assert.equal((await send(route, {})).status, 401);
   assert.equal((await fetch(url + "/api/admin")).status, 401);
-  const code = await readFile(setupFile, "utf8");
+  await assert.rejects(access(join(home, "first-login.txt")), {
+    code: "ENOENT",
+  });
   const email = "admin@example.ru";
   for (const bad of [
     undefined,
@@ -175,26 +177,15 @@ test("HTTP — настройка, авторизация, загрузка, и�
     "a@b@c.ru",
     "a..b@example.ru",
   ])
-    assert.equal(
-      (await send("login", { code, email: bad, password })).status,
-      422,
-    );
+    assert.equal((await send("login", { email: bad, password })).status, 422);
   assert.equal(
-    (await send("login", { code, email, password }, "http://localhost:1111"))
-      .status,
+    (await send("login", { email, password }, "http://localhost:1111")).status,
     403,
   );
-  assert.equal(
-    (await send("login", { code: "", email, password })).status,
-    403,
-  );
-  assert.equal(
-    (await send("login", { code, email, password: "x" })).status,
-    422,
-  );
-  const auth = await send("login", { code, email, password });
+  assert.equal((await send("login", { email, password: "x" })).status, 422);
+  const auth = await send("login", { email, password });
   assert.equal(auth.status, 200);
-  await assert.rejects(access(setupFile));
+  assert.equal((await auth.json()).setup, false);
   assert.match(auth.headers.get("set-cookie"), /HttpOnly; SameSite=Strict/);
   cookie = auth.headers.get("set-cookie").split(";")[0];
   assert.equal(
@@ -231,6 +222,7 @@ test("HTTP — настройка, авторизация, загрузка, и�
     "/first-login.txt",
     "/images/" + id + ".webp",
     "/server/start.js",
+    "/server/auth.js",
     "/docs/PROMPT-admin-astra.md",
     "/.git/config",
     "/api/photo/../catalog.sqlite",
@@ -239,7 +231,7 @@ test("HTTP — настройка, авторизация, загрузка, и�
   assert.equal((await send("logout", {})).status, 200);
   assert.equal((await send("change", {})).status, 401);
   assert.equal(
-    (await send("login", { code, email, password: randomUUID() })).status,
+    (await send("login", { email, password: randomUUID() })).status,
     403,
   );
   assert.equal((await send("login", { password })).status, 422);
@@ -279,7 +271,7 @@ test("Привязка почты требует старый пароль и в
     .prepare("INSERT INTO settings VALUES('account',?)")
     .run(salt + ":" + hash);
   sql.close();
-  const { server, url, setupFile } = await serve(home, { port: 0 });
+  const { server, url } = await serve(home, { port: 0 });
   t.after(async () => {
     await new Promise((resolve) => {
       server.close(resolve);
@@ -294,7 +286,6 @@ test("Привязка почты требует старый пароль и в
       headers: { origin: url, "x-catalog": "local" },
       body: JSON.stringify({ email, password }),
     });
-  assert.equal(setupFile, null);
   assert.equal((await session()).linkEmail, true);
   assert.equal((await login(email, randomUUID())).status, 403);
   assert.equal((await session()).linkEmail, true);
@@ -342,11 +333,15 @@ test("Vite не выдаёт служебный код, БД и закрытые
     const fsPath = (name) => "@fs/" + name.replaceAll("\\", "/");
     for (const path of [
       "server/http.js",
+      "server/auth.js",
       "docs/PROMPT-admin-astra.md",
       fsPath(file),
       fsPath(join(home, "catalog.sqlite")),
     ]) {
-      const result = await fetch(base + path);
+      // Запрашиваем именно файл, чтобы Vite не подставлял главную страницу.
+      const result = await fetch(base + path, {
+        headers: { Accept: "application/octet-stream" },
+      });
       assert([403, 404].includes(result.status), path + " " + result.status);
     }
   } finally {

@@ -49,7 +49,7 @@ export async function serve(home, { port = 5186, demo = false } = {}) {
     if (Object.hasOwn(types, extname(f)))
       assets.set("/" + f.replaceAll("\\", "/"), join(dist, f));
   }
-  const account = createAuth(store, home);
+  const account = createAuth(store);
   const sessions = new Map();
   const cookie = demo ? "vkDemo" : "vkLocal";
   const server = createServer(async (req, res) => {
@@ -215,5 +215,5 @@ export async function serve(home, { port = 5186, demo = false } = {}) {
     server.once("error", fail).listen(port, "127.0.0.1", ok),
   );
   const url = "http://127.0.0.1:" + server.address().port;
-  return { url, server, setupFile: await account.prepare() };
+  return { url, server };
 }
