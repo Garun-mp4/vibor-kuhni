@@ -345,7 +345,14 @@ export async function openStore(home, demo) {
   return {
     images,
     setting,
-    init,
+    saveAccount(previous, account) {
+      transaction(() => {
+        current(setting("account") === previous);
+        sql
+          .prepare("INSERT OR REPLACE INTO settings VALUES('account', ?)")
+          .run(JSON.stringify(account));
+      });
+    },
     read,
     public: () => publicView(read()),
     change: (data) => transaction(() => ({ id: change(data), db: read() })),

@@ -39,6 +39,8 @@ export async function api(route, data) {
       "Нет связи с каталогом. Проверьте запуск сервера и повторите.",
     );
   }
+  if (response.status === 401)
+    window.dispatchEvent(new Event("catalog-unauthorized"));
   if (!response.ok)
     throw Object.assign(new Error(result.error), {
       status: response.status,
@@ -114,11 +116,6 @@ export function Notice({ error, retry }) {
       <AlertCircle />
       <span>
         {error.message || error}{" "}
-        {error.status === 401 && (
-          <a href="/admin/" target="_blank" rel="noopener">
-            Войти в новой вкладке
-          </a>
-        )}
         {retry && (
           <button type="button" onClick={retry}>
             Повторить

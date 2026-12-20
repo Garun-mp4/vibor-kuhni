@@ -38,12 +38,41 @@ nav button[aria-current]::after {
 }
 .login {
   max-width: min(440px, 92%);
-  margin: 10vh auto;
+  margin: clamp(20px, 8vh, 80px) auto;
 }
-.login > svg {
+.login:has([name="code"]) {
+  margin-block: 20px;
+  gap: 12px;
+}
+.login .line svg {
   color: var(--blue);
-  width: 32px;
-  height: 32px;
+}
+.login p {
+  font-size: 15px;
+  color: var(--muted);
+}
+.login .primary {
+  margin-top: 6px;
+}
+.password {
+  position: relative;
+}
+.password input:not([type="checkbox"]) {
+  padding-right: 48px;
+}
+.password .icon {
+  position: absolute;
+  right: 1px;
+  top: 50%;
+  margin-top: -22px;
+}
+.reauth::backdrop {
+  background: var(--paper);
+}
+.reauth .login {
+  margin: 0;
+  max-width: none;
+  border: none;
 }
 .count {
   font-size: 21px;

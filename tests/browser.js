@@ -8,6 +8,7 @@ import { serve } from "../server/http.js";
 
 const home = await mkdtemp(join(tmpdir(), "vk-browser-"));
 const password = randomUUID();
+const email = "admin@example.ru";
 const browser = await chromium.launch({
   args: ["--enable-unsafe-swiftshader"],
 });
@@ -40,12 +41,40 @@ const choose = (s, value) => loc(s).selectOption(value);
 const key = (k) => page.keyboard.press(k);
 async function login(first) {
   await go("/admin/");
+  await loc("[name=email]").waitFor();
+  if (!process.env.SKIP_SHOTS) {
+    for (const size of [sizes[0], sizes[3]])
+      await snap(first ? "setup" : "login", size);
+    await resize(sizes[0]);
+  }
+  assert.equal(
+    await loc("[name=email]").getAttribute("autocomplete"),
+    "username",
+  );
+  assert.equal(
+    await loc("[name=password]").getAttribute("autocomplete"),
+    first ? "new-password" : "current-password",
+  );
+  await fill("[name=email]", email);
+  await fill("[name=password]", password);
   if (first) {
     await fill("[name=code]", await readFile(host.setupFile, "utf8"));
+    await fill("[name=repeat]", randomUUID());
+    await click("Сохранить и войти");
+    await see("Пароли не совпадают.");
     await fill("[name=repeat]", password);
+    await click("Сохранить и войти");
+  } else {
+    assert.equal(await loc(".login input").count(), 2);
+    await click("Показать пароль");
+    assert.equal(await loc("[name=password]").getAttribute("type"), "text");
+    await click("Скрыть пароль");
+    await fill("[name=email]", "other@example.ru");
+    await click("Войти");
+    await see("Неверная почта или пароль.");
+    await fill("[name=email]", email.toUpperCase());
+    await key("Enter");
   }
-  await fill("[name=password]", password);
-  await click(first ? "Сохранить пароль и войти" : "Войти");
   await see("Добавить товар");
 }
 await mkdir("artifacts", { recursive: true });
@@ -146,6 +175,15 @@ try {
   await click("Сохранить черновик");
   await see("У этой фабрики уже есть товар с таким артикулом.");
   await fill("#sku", sku);
+  await ctx.clearCookies();
+  await click("Сохранить черновик");
+  await loc(".reauth[open]").waitFor();
+  await key("Escape");
+  await fill("[name=email]", email);
+  await fill("[name=password]", password);
+  await click("Войти");
+  await loc(".reauth").waitFor({ state: "detached" });
+  assert.equal(await loc("#name").inputValue(), name);
   await click("Сохранить черновик");
   await see("Черновик сохранён");
   assert.equal(await get(sku), undefined);
@@ -441,8 +479,13 @@ try {
   await click("Повторить");
   await see("Добавить товар");
   await publicChanges();
+  const secondTab = await ctx.newPage();
+  await go("/admin/", secondTab);
+  await see("Добавить товар", secondTab);
   await click("Выйти");
   await see("Вход в каталог");
+  await secondTab.locator(".reauth[open]").waitFor();
+  await secondTab.close();
   assert.equal((await ctx.request.get(host.url + "/api/admin")).status(), 401);
   console.log("Выход и защита данных");
   assert.deepEqual(issues, []);

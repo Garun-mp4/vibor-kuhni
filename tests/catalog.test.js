@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, access } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { randomUUID } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+import { randomUUID, scryptSync } from "node:crypto";
 import sharp from "sharp";
 import { openStore } from "../server/store.js";
 import { serve } from "../server/http.js";
@@ -165,13 +166,33 @@ test("HTTP — настройка, авторизация, загрузка, и�
     assert.equal((await send(route, {})).status, 401);
   assert.equal((await fetch(url + "/api/admin")).status, 401);
   const code = await readFile(setupFile, "utf8");
+  const email = "admin@example.ru";
+  for (const bad of [
+    undefined,
+    [],
+    "a@",
+    "admin@bad domain.ru",
+    "a@b@c.ru",
+    "a..b@example.ru",
+  ])
+    assert.equal(
+      (await send("login", { code, email: bad, password })).status,
+      422,
+    );
   assert.equal(
-    (await send("login", { code, password }, "http://localhost:1111")).status,
+    (await send("login", { code, email, password }, "http://localhost:1111"))
+      .status,
     403,
   );
-  assert.equal((await send("login", { code: "", password })).status, 403);
-  assert.equal((await send("login", { code, password: "x" })).status, 422);
-  const auth = await send("login", { code, password });
+  assert.equal(
+    (await send("login", { code: "", email, password })).status,
+    403,
+  );
+  assert.equal(
+    (await send("login", { code, email, password: "x" })).status,
+    422,
+  );
+  const auth = await send("login", { code, email, password });
   assert.equal(auth.status, 200);
   await assert.rejects(access(setupFile));
   assert.match(auth.headers.get("set-cookie"), /HttpOnly; SameSite=Strict/);
@@ -218,10 +239,78 @@ test("HTTP — настройка, авторизация, загрузка, и�
   assert.equal((await send("logout", {})).status, 200);
   assert.equal((await send("change", {})).status, 401);
   assert.equal(
-    (await send("login", { code, password: randomUUID() })).status,
+    (await send("login", { code, email, password: randomUUID() })).status,
     403,
   );
-  assert.equal((await send("login", { password })).status, 200);
+  assert.equal((await send("login", { password })).status, 422);
+  const wrongEmail = await send("login", {
+    email: "other@example.ru",
+    password,
+  });
+  const wrongPassword = await send("login", { email, password: randomUUID() });
+  assert.equal(wrongEmail.status, 403);
+  assert.equal(wrongPassword.status, 403);
+  assert.deepEqual(await wrongEmail.json(), await wrongPassword.json());
+  const state = await (await fetch(url + "/api/session")).json();
+  assert.equal(state.setup, false);
+  assert.equal(state.linkEmail, false);
+  assert.equal(state.active, false);
+  assert(!JSON.stringify(state).includes(email));
+  const login = await send("login", { email: "  Admin@EXAMPLE.RU ", password });
+  assert.equal(login.status, 200);
+  cookie = login.headers.get("set-cookie").split(";")[0];
+  assert.equal((await send("login", { email, password })).status, 200);
+  assert.equal(
+    (await fetch(url + "/api/admin", { headers: { cookie } })).status,
+    401,
+  );
+});
+test("Привязка почты требует старый пароль и выполняется один раз", async (t) => {
+  const home = await mkdtemp(join(tmpdir(), "vybor-legacy-"));
+  const old = await openStore(home, false);
+  const before = old.read();
+  old.close();
+  const sql = new DatabaseSync(join(home, "catalog.sqlite"));
+  const password = randomUUID();
+  const email = "admin@example.ru";
+  const salt = randomUUID();
+  const hash = scryptSync(password, salt, 64).toString("hex");
+  sql
+    .prepare("INSERT INTO settings VALUES('account',?)")
+    .run(salt + ":" + hash);
+  sql.close();
+  const { server, url, setupFile } = await serve(home, { port: 0 });
+  t.after(async () => {
+    await new Promise((resolve) => {
+      server.close(resolve);
+      server.closeAllConnections();
+    });
+    await rm(home, { recursive: true, force: true });
+  });
+  const session = async () => (await fetch(url + "/api/session")).json();
+  const login = (email, password) =>
+    fetch(url + "/api/login", {
+      method: "POST",
+      headers: { origin: url, "x-catalog": "local" },
+      body: JSON.stringify({ email, password }),
+    });
+  assert.equal(setupFile, null);
+  assert.equal((await session()).linkEmail, true);
+  assert.equal((await login(email, randomUUID())).status, 403);
+  assert.equal((await session()).linkEmail, true);
+  const res = await login(email, password);
+  assert.equal(res.status, 200);
+  const cookie = res.headers.get("set-cookie").split(";")[0];
+  assert.deepEqual(
+    await (await fetch(url + "/api/admin", { headers: { cookie } })).json(),
+    before,
+  );
+  assert.equal((await session()).linkEmail, false);
+  assert.equal((await login("changed@example.ru", password)).status, 403);
+  assert.equal((await login(email, password)).status, 200);
+  for (let n = 0; n < 6; n++)
+    assert.equal((await login(email, randomUUID())).status, 403);
+  assert.equal((await login(email, password)).status, 429);
 });
 test("Контраст текста на обеих основных поверхностях", () => {
   function luminance(hex) {

@@ -1,9 +1,10 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { X, Menu, LogOut, CheckCircle2, LockKeyhole } from "lucide-react";
-import { Brand, Icon, Visit, Field, api, useTask, Notice } from "../catalog/ui";
+import { X, Menu, LogOut, CheckCircle2 } from "lucide-react";
+import { Brand, Icon, Visit, api, useTask, Notice } from "../catalog/ui";
 import { byId, visible, emptyProduct } from "../catalog/model";
 import { Admin, sections } from "./context";
+import Login from "./Login";
 import Products from "./Products";
 import Editor from "./Editor";
 import Directory from "./Directory";
@@ -11,84 +12,7 @@ import Offers from "./Offers";
 import "../catalog/ui.css";
 import "./admin.css";
 
-function Login({ session, onLogin }) {
-  const { run, error, busy } = useTask();
-  const { setup, demo } = session;
-  function submit(e) {
-    e.preventDefault();
-    const values = Object.fromEntries(new FormData(e.target));
-    run(async () => {
-      if (setup && values.password !== values.repeat)
-        throw new Error("Пароли не совпадают.");
-      await api("login", values);
-      onLogin();
-    });
-  }
-  return (
-    <>
-      <header className="top">
-        <div className="wrap between">
-          <Brand />
-          <Visit />
-        </div>
-      </header>
-      <main className="login panel stack">
-        <LockKeyhole />
-        <h1>{setup ? "Первый вход" : "Вход в каталог"}</h1>
-        <small>
-          {demo ? "Тестовый каталог" : "Локальный каталог"} · Только на этом
-          компьютере
-        </small>
-        <form onSubmit={submit} className="stack">
-          {setup && (
-            <>
-              <p>
-                Скопируйте код из файла <strong>first-login.txt</strong>.
-                Вставьте этот путь в адресную строку Проводника, чтобы открыть
-                файл.
-              </p>
-              <code>
-                %LOCALAPPDATA%\VyborKuhni\{demo ? "demo" : "catalog"}
-                \first-login.txt
-              </code>
-              <Field label="Код первого входа">
-                <input autoFocus required name="code" autoComplete="off" />
-              </Field>
-            </>
-          )}
-          <Field
-            label={setup ? "Придумайте пароль" : "Пароль"}
-            hint={setup ? "От 10 до 128 символов" : ""}
-          >
-            <input
-              required
-              autoFocus={!setup}
-              autoComplete={setup ? "new-password" : "current-password"}
-              type="password"
-              name="password"
-              minLength="10"
-              maxLength="128"
-            />
-          </Field>
-          {setup && (
-            <Field label="Повторите пароль">
-              <input
-                required
-                type="password"
-                autoComplete="new-password"
-                name="repeat"
-              />
-            </Field>
-          )}
-          <Notice error={error} />
-          <button className="primary" disabled={busy}>
-            {busy ? "Проверяем…" : setup ? "Сохранить пароль и войти" : "Войти"}
-          </button>
-        </form>
-      </main>
-    </>
-  );
-}
+const logoutEvents = new BroadcastChannel("catalog-logout");
 
 function App() {
   const [session, setSession] = useState(null),
@@ -101,16 +25,44 @@ function App() {
     returnTo = useRef(null),
     menuBtn = useRef(null);
   const { run, error, busy } = useTask();
-  const load = () =>
+  const load = (loggedIn) =>
     run(async () => {
-      const session = await api("session");
+      const session = loggedIn?.active ? loggedIn : await api("session");
       setSession(session);
-      setDB(session.active ? await api("admin") : null);
+      if (session.active) setDB(await api("admin"));
     });
   useEffect(() => {
     history.scrollRestoration = "manual";
     load();
   }, []);
+  useEffect(() => {
+    if (!session?.active) return;
+    let cancelled = false;
+    const lock = () => setSession({ ...session, active: false });
+    logoutEvents.addEventListener("message", lock);
+    async function checkSession() {
+      if (document.hidden) return;
+      try {
+        const current = await api("session");
+        if (!cancelled && current.expiresAt !== session.expiresAt)
+          setSession(current);
+      } catch {
+        // При кратком обрыве связи продолжает действовать локальный таймер.
+      }
+    }
+    const timer = setTimeout(lock, session.expiresAt - Date.now());
+    document.addEventListener("visibilitychange", checkSession);
+    window.addEventListener("pageshow", checkSession);
+    window.addEventListener("catalog-unauthorized", lock);
+    return () => {
+      cancelled = true;
+      logoutEvents.removeEventListener("message", lock);
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", checkSession);
+      window.removeEventListener("pageshow", checkSession);
+      window.removeEventListener("catalog-unauthorized", lock);
+    };
+  }, [session]);
   useEffect(() => {
     if (!message) return;
     const dismiss = (e) => {
@@ -219,11 +171,12 @@ function App() {
     if (!leave()) return;
     run(async () => {
       await api("logout", {});
+      logoutEvents.postMessage("logout");
       dirty.current = false;
       location.replace("/admin/");
     });
   }
-  if (session && !session.active)
+  if (!db && session && !session.active)
     return <Login session={session} onLogin={load} />;
   if (!db)
     return (
@@ -271,6 +224,9 @@ function App() {
           </div>
         </div>
       </header>
+      {!session.active && (
+        <Login session={session} resume onLogin={setSession} />
+      )}
       {error && <Notice error={error} retry={load} />}
       {section === "products" ? (
         <>

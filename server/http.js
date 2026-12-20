@@ -1,14 +1,13 @@
 import { createServer } from "node:http";
-import { randomBytes, timingSafeEqual, scrypt } from "node:crypto";
-import { promisify } from "node:util";
-import { readFile, writeFile, rm, readdir } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import { createAuth } from "./auth.js";
+import { readFile, readdir } from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import { join, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { maxBytes } from "../catalog/model.js";
 import { check, openStore } from "./store.js";
 
-const derive = promisify(scrypt);
 const token = () => randomBytes(24).toString("base64url");
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const types = {
@@ -50,13 +49,9 @@ export async function serve(home, { port = 5186, demo = false } = {}) {
     if (Object.hasOwn(types, extname(f)))
       assets.set("/" + f.replaceAll("\\", "/"), join(dist, f));
   }
-  const setupFile = join(home, "first-login.txt");
-  const key = store.setting("account") ? null : token();
+  const account = createAuth(store, home);
   const sessions = new Map();
   const cookie = demo ? "vkDemo" : "vkLocal";
-  let failed = 0,
-    blocked = 0,
-    authBusy = false;
   const server = createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -92,10 +87,12 @@ export async function serve(home, { port = 5186, demo = false } = {}) {
         ?.split(/;\s*/)
         .find((s) => s.startsWith(cookie + "="))
         ?.slice(cookie.length + 1);
-      const active = sessions.get(sid) > Date.now();
       const auth = () =>
-        check(active, "Войдите снова. Изменения не сохранены.", 401);
-      const account = store.setting("account");
+        check(
+          sessions.get(sid) > Date.now(),
+          "Сеанс завершён. После входа повторите действие.",
+          401,
+        );
       if (post) {
         check(
           req.headers.origin === "http://" + host &&
@@ -104,57 +101,27 @@ export async function serve(home, { port = 5186, demo = false } = {}) {
           403,
         );
         if (path === "/api/login") {
-          const { password, code } = await body(req);
-          check(
-            !authBusy && blocked <= Date.now(),
-            "Подождите минуту и попробуйте снова.",
-            429,
+          await account.login(await body(req));
+          const id = token();
+          sessions.delete(sid);
+          for (const [s, t] of sessions)
+            if (t <= Date.now()) sessions.delete(s);
+          const expiresAt = Date.now() + 12 * 3600000;
+          sessions.set(id, expiresAt);
+          res.setHeader(
+            "Set-Cookie",
+            cookie +
+              "=" +
+              id +
+              "; Path=/api/; HttpOnly; SameSite=Strict; Max-Age=43200",
           );
-          check(
-            typeof password === "string" &&
-              password.length >= 10 &&
-              password.length <= 128,
-            "Пароль должен содержать от 10 до 128 символов.",
-          );
-          authBusy = true;
-          try {
-            const [salt, hash] = account ? account.split(":") : [token()];
-            const value = await derive(password, salt, 64);
-            if (
-              !(account
-                ? timingSafeEqual(value, Buffer.from(hash, "hex"))
-                : key && code === key)
-            ) {
-              if (++failed >= 6) {
-                blocked = Date.now() + 60000;
-                failed = 0;
-              }
-              check(
-                false,
-                account ? "Неверный пароль." : "Проверьте код первого входа.",
-                403,
-              );
-            }
-            failed = 0;
-            if (!account) {
-              store.init("account", salt + ":" + value.toString("hex"));
-              await rm(setupFile, { force: true });
-            }
-            const id = token();
-            for (const [s, t] of sessions)
-              if (t < Date.now()) sessions.delete(s);
-            sessions.set(id, Date.now() + 12 * 3600000);
-            res.setHeader(
-              "Set-Cookie",
-              cookie +
-                "=" +
-                id +
-                "; Path=/api/; HttpOnly; SameSite=Strict; Max-Age=43200",
-            );
-            return json({ ok: true });
-          } finally {
-            authBusy = false;
-          }
+          return json({
+            ok: true,
+            active: true,
+            ...account.mode(),
+            demo,
+            expiresAt,
+          });
         }
         auth();
         if (path === "/api/logout") {
@@ -165,17 +132,27 @@ export async function serve(home, { port = 5186, demo = false } = {}) {
           );
           return json({ ok: true });
         }
-        if (path === "/api/upload")
-          return json({ id: await store.images.add(await body(req, true)) });
+        if (path === "/api/upload") {
+          const bytes = await body(req, true);
+          auth();
+          return json({ id: await store.images.add(bytes) });
+        }
         if (path === "/api/change") {
           const data = await body(req);
-          check(sessions.get(sid) > Date.now(), "Войдите снова.", 401);
+          auth();
           return json(store.change(data));
         }
         check(false, "Команда не найдена.", 404);
       }
-      if (path === "/api/session")
-        return json({ active, setup: !account, demo });
+      if (path === "/api/session") {
+        const active = sessions.get(sid) > Date.now();
+        return json({
+          active,
+          ...account.mode(),
+          demo,
+          expiresAt: active ? sessions.get(sid) : null,
+        });
+      }
       if (path === "/api/admin") {
         auth();
         return json(store.read());
@@ -238,6 +215,5 @@ export async function serve(home, { port = 5186, demo = false } = {}) {
     server.once("error", fail).listen(port, "127.0.0.1", ok),
   );
   const url = "http://127.0.0.1:" + server.address().port;
-  if (key) await writeFile(setupFile, key, { mode: 0o600 });
-  return { url, server, setupFile: key ? setupFile : null };
+  return { url, server, setupFile: await account.prepare() };
 }
