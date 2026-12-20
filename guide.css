@@ -160,3 +160,10 @@ small {
   font-size: 13px;
   margin-top: 8px;
 }
+
+.steps [data-factory]:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 16px;
+}
