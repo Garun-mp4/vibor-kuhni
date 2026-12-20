@@ -864,19 +864,46 @@ dialog h2 {
   gap: 6vw;
   padding-block: 6vw;
 }
-#reviews iframe {
+#review-list {
+  min-width: 0;
+}
+.rating-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-weight: 550;
+}
+.rating-summary strong {
+  white-space: nowrap;
+  font-size: 30px;
+}
+.rating-summary span,
+.review-card span {
+  color: #ffb800;
+}
+.rating-summary small,
+.review-card small {
   display: block;
-  border: 0;
+  font-size: 14px;
+  font-weight: 400;
+  color: #606065;
 }
-#mobile-rating,
-#mobile-reviews {
-  display: none;
+.review-card {
+  padding: clamp(18px, 5vw, 32px);
+  border-radius: 22px;
+  background: var(--soft);
+  overflow-wrap: anywhere;
 }
-.review-feed {
-  width: 100%;
-  height: clamp(580px, 78svh, 840px);
-  border-radius: 24px;
-  background: white;
+.review-card span {
+  display: block;
+  letter-spacing: 2px;
+  margin-block: 10px;
+}
+.review-card .arrows {
+  margin-bottom: 12px;
+}
+.review-card .arrows small {
+  margin-right: auto;
 }
 .feedback-intro h2 {
   margin: 28px 0 20px;
@@ -933,57 +960,23 @@ dialog h2 {
 }
 @media (max-width: 940px) {
   #reviews {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding-block: 68px;
+    gap: 20px;
   }
-  #reviews iframe {
-    display: none;
+  .feedback-intro {
+    display: contents;
   }
-  #mobile-rating:not(:empty),
-  #mobile-reviews:not(:empty) {
-    display: block;
-    min-width: 0;
+  #review-list {
+    grid-row: 3;
   }
-  .rating-summary {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    font-weight: 550;
+  .feedback-intro a {
+    justify-self: start;
   }
-  .rating-summary strong {
-    white-space: nowrap;
-    font-size: 30px;
-  }
-  .rating-summary span,
-  .review-card span {
-    color: #ffb800;
-  }
-  .rating-summary small,
-  .review-card small {
-    display: block;
-    font-size: 14px;
-    font-weight: 400;
-    color: #606065;
-  }
-  .review-card {
-    padding: clamp(18px, 5vw, 32px);
-    border-radius: 22px;
-    background: var(--soft);
-    overflow-wrap: anywhere;
-  }
-  .review-card span {
-    display: block;
-    letter-spacing: 2px;
-    margin-block: 10px;
-  }
-  .review-card .arrows {
-    margin-bottom: 12px;
-  }
-  .review-card .arrows small {
-    margin-right: auto;
-  }
+  #reviews .feedback-intro .link,
+  .feedback-intro p,
   .feedback-intro h2 {
-    margin-top: 20px;
+    margin: 0;
   }
   #model h2 {
     max-width: none;

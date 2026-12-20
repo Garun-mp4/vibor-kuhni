@@ -140,6 +140,7 @@ const stop = () =>
     host.server.closeAllConnections();
   });
 try {
+  await checkSavedReviews();
   await checkHeader();
   if (!process.env.SKIP_SHOTS) await publicShots();
   await publicPaths();
@@ -507,6 +508,30 @@ try {
   await stop();
   await rm(home, { recursive: true, force: true });
 }
+async function checkSavedReviews() {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  page.setDefaultTimeout(20000);
+  for (const [size, response] of [
+    [sizes[0], { status: 404 }],
+    [sizes[2], { contentType: "text/html", body: "<html></html>" }],
+    [sizes[3], { json: { rating: "4,3", reviews: [] } }],
+  ]) {
+    await resize(size);
+    await page.route("**/api/reviews", (route) => route.fulfill(response), {
+      times: 1,
+    });
+    await go("/#reviews");
+    const author = loc(".review-card strong");
+    const initial = await author.innerText();
+    assert.ok(initial.trim());
+    await click("Следующий отзыв");
+    assert.notEqual(await author.innerText(), initial);
+    await click("Предыдущий отзыв");
+    assert.equal(await author.innerText(), initial);
+  }
+  page.setDefaultTimeout(5000);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+}
 async function checkHeader() {
   const scroll = async (top, visible) => {
     await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), top);
@@ -608,7 +633,7 @@ async function publicPaths() {
   await visit("/");
   await l(".categories").waitFor();
   await check();
-  await l(".rating-summary").waitFor();
+  await see("Первый отзыв", p);
   assert.equal(await l("#reviews iframe:visible").count(), 0);
   await click("Следующий отзыв", p);
   await see("Иван", p);

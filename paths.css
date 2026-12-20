@@ -188,9 +188,6 @@
 #reviews {
   background: white;
 }
-.review-feed {
-  outline: 1px solid #e5e5e7;
-}
 /* Only adjust the crops in the rail. The viewer shows untouched photos. */
 #works img[src="/6.jpg"] {
   object-position: center 55%;

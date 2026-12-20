@@ -11,6 +11,7 @@ import "@fontsource-variable/inter/index.css";
 import "../style.css";
 import "../paths.css";
 import "./public.css";
+import savedReviews from "./reviews.json";
 
 const home = !!document.querySelector("#home");
 const factoryId =
@@ -225,38 +226,50 @@ function Status({ error, retry }) {
     </section>
   );
 }
-function MobileReviews() {
-  const [data, setData] = useState(null);
+function Reviews() {
+  const [data, setData] = useState(savedReviews);
   const [index, setIndex] = useState(0);
   useEffect(() => {
-    const narrow = matchMedia("(max-width: 940px)");
     const controller = new AbortController();
-    async function load() {
-      if (!narrow.matches) return;
-      narrow.removeEventListener("change", load);
+    async function refresh() {
       try {
         const response = await fetch("/api/reviews", {
           signal: controller.signal,
         });
-        if (response.ok) setData(await response.json());
+        if (!response.ok) return;
+        const fresh = await response.json();
+        if (
+          typeof fresh?.rating === "string" &&
+          (!fresh.count || typeof fresh.count === "string") &&
+          Array.isArray(fresh.reviews) &&
+          fresh.reviews.length &&
+          fresh.reviews.every(
+            (item) =>
+              typeof item?.name === "string" &&
+              item.name.trim() &&
+              typeof item.text === "string" &&
+              item.text.trim() &&
+              (!item.date || typeof item.date === "string") &&
+              Number.isInteger(item.stars) &&
+              item.stars >= 0 &&
+              item.stars <= 5,
+          )
+        )
+          setData(fresh);
       } catch {
-        // The direct links to Yandex Maps remain available offline.
+        // Keep the bundled reviews when the API is unavailable or returns HTML.
       }
     }
-    narrow.addEventListener("change", load);
-    load();
-    return () => {
-      controller.abort();
-      narrow.removeEventListener("change", load);
-    };
+    refresh();
+    return () => controller.abort();
   }, []);
-  if (!data) return null;
   const { rating, count, reviews } = data;
-  const review = reviews[index];
+  const current = Math.min(index, reviews.length - 1);
+  const review = reviews[current];
   return (
     <>
       {portal(
-        "mobile-rating",
+        "review-rating",
         <div className="rating-summary">
           <strong>
             <span aria-hidden="true">★</span> {rating}
@@ -268,26 +281,26 @@ function MobileReviews() {
       )}
       {review &&
         portal(
-          "mobile-reviews",
+          "review-list",
           <article className="review-card">
             {reviews.length > 1 && (
               <div className="arrows">
                 <small>
-                  {index + 1} из {reviews.length}
+                  {current + 1} из {reviews.length}
                 </small>
                 <button
                   className="circle"
                   aria-label="Предыдущий отзыв"
-                  disabled={!index}
-                  onClick={() => setIndex(index - 1)}
+                  disabled={!current}
+                  onClick={() => setIndex(current - 1)}
                 >
                   <ArrowLeft />
                 </button>
                 <button
                   className="circle"
                   aria-label="Следующий отзыв"
-                  disabled={index === reviews.length - 1}
-                  onClick={() => setIndex(index + 1)}
+                  disabled={current === reviews.length - 1}
+                  onClick={() => setIndex(current + 1)}
                 >
                   <ArrowRight />
                 </button>
@@ -321,7 +334,7 @@ function Home({ db, error, retry }) {
   return (
     <>
       {portal("mast", <Header db={db} />)}
-      <MobileReviews />
+      <Reviews />
       {portal(
         "start",
         empty ? (
