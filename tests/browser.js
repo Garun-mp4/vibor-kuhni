@@ -24,18 +24,6 @@ await ctx.route("**/*", (route) =>
     : route.abort(),
 );
 ctx.setDefaultTimeout(5000);
-await ctx.route("**/api/reviews", (route) =>
-  route.fulfill({
-    json: {
-      rating: "4,5",
-      count: "2 отзыва",
-      reviews: [
-        { name: "Анна", text: "Первый отзыв", stars: 4 },
-        { name: "Иван", text: "Длинный отзыв ".repeat(80), stars: 5 },
-      ],
-    },
-  }),
-);
 const issues = [];
 ctx.on("page", (page) => {
   page.on("pageerror", (e) => {
@@ -140,7 +128,6 @@ const stop = () =>
     host.server.closeAllConnections();
   });
 try {
-  await checkSavedReviews();
   await checkHeader();
   if (!process.env.SKIP_SHOTS) await publicShots();
   await publicPaths();
@@ -508,30 +495,6 @@ try {
   await stop();
   await rm(home, { recursive: true, force: true });
 }
-async function checkSavedReviews() {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  page.setDefaultTimeout(20000);
-  for (const [size, response] of [
-    [sizes[0], { status: 404 }],
-    [sizes[2], { contentType: "text/html", body: "<html></html>" }],
-    [sizes[3], { json: { rating: "4,3", reviews: [] } }],
-  ]) {
-    await resize(size);
-    await page.route("**/api/reviews", (route) => route.fulfill(response), {
-      times: 1,
-    });
-    await go("/#reviews");
-    const author = loc(".review-card strong");
-    const initial = await author.innerText();
-    assert.ok(initial.trim());
-    await click("Следующий отзыв");
-    assert.notEqual(await author.innerText(), initial);
-    await click("Предыдущий отзыв");
-    assert.equal(await author.innerText(), initial);
-  }
-  page.setDefaultTimeout(5000);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-}
 async function checkHeader() {
   const scroll = async (top, visible) => {
     await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), top);
@@ -633,20 +596,26 @@ async function publicPaths() {
   await visit("/");
   await l(".categories").waitFor();
   await check();
-  await see("Первый отзыв", p);
-  assert.equal(await l("#reviews iframe:visible").count(), 0);
-  await click("Следующий отзыв", p);
-  await see("Иван", p);
-  await check();
-  assert(
-    await l(".review-card p").evaluate(
-      (el) =>
-        el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth,
-    ),
+  const reviews = l("#reviews iframe");
+  assert.equal(
+    await reviews.getAttribute("src"),
+    "https://yandex.ru/maps-reviews-widget/103285285782?comments",
   );
-  await click("Предыдущий отзыв", p);
-  await see("Первый отзыв", p);
-  await p.evaluate(() => scrollTo(0, 0));
+  for (const width of [320, 390, 768, 940, 1024, 1440, 360]) {
+    await p.setViewportSize({ width, height: 800 });
+    const box = await reviews.boundingBox();
+    assert(box && box.width >= 300 && box.width <= 760);
+    assert(box.x >= 0 && box.x + box.width <= width);
+    assert(
+      await l(".review-feed").evaluate(
+        (el) =>
+          el.clientHeight >= 560 &&
+          el.scrollHeight > el.clientHeight &&
+          el.scrollWidth <= el.clientWidth &&
+          getComputedStyle(el).overflowY === "auto",
+      ),
+    );
+  }
   assert.equal(await l(".category").count(), 4);
   assert(
     !/Новая обивка|Планировка кухни|Пудра|Модуль|Светлан|2017/.test(

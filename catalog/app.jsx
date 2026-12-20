@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
-import { ArrowUpRight, ArrowRight, ArrowLeft, Phone } from "lucide-react";
+import { ArrowUpRight, ArrowRight, Phone } from "lucide-react";
 import { Contact } from "./ui";
 import { byId, moscowDate, phase } from "./model";
 import { discuss, phone, tel, whatsapp } from "./contact";
@@ -11,7 +11,6 @@ import "@fontsource-variable/inter/index.css";
 import "../style.css";
 import "../paths.css";
 import "./public.css";
-import savedReviews from "./reviews.json";
 
 const home = !!document.querySelector("#home");
 const factoryId =
@@ -226,101 +225,6 @@ function Status({ error, retry }) {
     </section>
   );
 }
-function Reviews() {
-  const [data, setData] = useState(savedReviews);
-  const [index, setIndex] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    async function refresh() {
-      try {
-        const response = await fetch("/api/reviews", {
-          signal: controller.signal,
-        });
-        if (!response.ok) return;
-        const fresh = await response.json();
-        if (
-          typeof fresh?.rating === "string" &&
-          (!fresh.count || typeof fresh.count === "string") &&
-          Array.isArray(fresh.reviews) &&
-          fresh.reviews.length &&
-          fresh.reviews.every(
-            (item) =>
-              typeof item?.name === "string" &&
-              item.name.trim() &&
-              typeof item.text === "string" &&
-              item.text.trim() &&
-              (!item.date || typeof item.date === "string") &&
-              Number.isInteger(item.stars) &&
-              item.stars >= 0 &&
-              item.stars <= 5,
-          )
-        )
-          setData(fresh);
-      } catch {
-        // Keep the bundled reviews when the API is unavailable or returns HTML.
-      }
-    }
-    refresh();
-    return () => controller.abort();
-  }, []);
-  const { rating, count, reviews } = data;
-  const current = Math.min(index, reviews.length - 1);
-  const review = reviews[current];
-  return (
-    <>
-      {portal(
-        "review-rating",
-        <div className="rating-summary">
-          <strong>
-            <span aria-hidden="true">★</span> {rating}
-          </strong>
-          <div>
-            Яндекс Карты<small>{count}</small>
-          </div>
-        </div>,
-      )}
-      {review &&
-        portal(
-          "review-list",
-          <article className="review-card">
-            {reviews.length > 1 && (
-              <div className="arrows">
-                <small>
-                  {current + 1} из {reviews.length}
-                </small>
-                <button
-                  className="circle"
-                  aria-label="Предыдущий отзыв"
-                  disabled={!current}
-                  onClick={() => setIndex(current - 1)}
-                >
-                  <ArrowLeft />
-                </button>
-                <button
-                  className="circle"
-                  aria-label="Следующий отзыв"
-                  disabled={current === reviews.length - 1}
-                  onClick={() => setIndex(current + 1)}
-                >
-                  <ArrowRight />
-                </button>
-              </div>
-            )}
-            <div aria-live="polite" aria-atomic="true">
-              <strong>{review.name}</strong>
-              <small>{review.date}</small>
-              {review.stars > 0 && (
-                <span aria-label={review.stars + " из 5"} role="img">
-                  {"★".repeat(review.stars)}
-                </span>
-              )}
-              <p>{review.text}</p>
-            </div>
-          </article>,
-        )}
-    </>
-  );
-}
 function Home({ db, error, retry }) {
   const empty = error || db?.products.length === 0;
   useLayoutEffect(() => {
@@ -334,7 +238,6 @@ function Home({ db, error, retry }) {
   return (
     <>
       {portal("mast", <Header db={db} />)}
-      <Reviews />
       {portal(
         "start",
         empty ? (

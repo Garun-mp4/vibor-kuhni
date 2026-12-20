@@ -1,22 +1,6 @@
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
-import { getReviews } from "./server/reviews.js";
-
-function installReviews(server) {
-  server.middlewares.use("/api/reviews", async (_req, res) => {
-    res.setHeader("Content-Type", "application/json; charset=utf-8");
-    res.end(JSON.stringify(await getReviews()));
-  });
-}
-
 export default defineConfig({
-  plugins: [
-    {
-      name: "local-reviews",
-      configureServer: installReviews,
-      configurePreviewServer: installReviews,
-    },
-  ],
   server: {
     host: "127.0.0.1",
     fs: {

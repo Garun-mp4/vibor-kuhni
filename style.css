@@ -864,49 +864,30 @@ dialog h2 {
   gap: 6vw;
   padding-block: 6vw;
 }
-#review-list {
-  min-width: 0;
-}
-.rating-summary {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-weight: 550;
-}
-.rating-summary strong {
-  white-space: nowrap;
-  font-size: 30px;
-}
-.rating-summary span,
-.review-card span {
-  color: #ffb800;
-}
-.rating-summary small,
-.review-card small {
-  display: block;
-  font-size: 14px;
-  font-weight: 400;
-  color: #606065;
-}
-.review-card {
-  padding: clamp(18px, 5vw, 32px);
+.review-feed {
+  width: min(100%, 760px);
+  height: clamp(600px, 78svh, 800px);
+  justify-self: center;
+  overflow: auto;
+  scrollbar-width: thin;
   border-radius: 22px;
-  background: var(--soft);
-  overflow-wrap: anywhere;
+  outline: 1px solid #e5e5e7;
 }
-.review-card span {
+/* Yandex clips its five previews instead of scrolling them. Scroll the parent. */
+.review-feed iframe {
   display: block;
-  letter-spacing: 2px;
-  margin-block: 10px;
+  width: 100%;
+  height: 1360px;
+  border: 0;
 }
-.review-card .arrows {
-  margin-bottom: 12px;
-}
-.review-card .arrows small {
-  margin-right: auto;
+@media (max-width: 340px) {
+  .review-feed {
+    /* Reserve the widget's 300px minimum even with Windows scrollbars. */
+    scrollbar-width: none;
+  }
 }
 .feedback-intro h2 {
-  margin: 28px 0 20px;
+  margin-bottom: 20px;
 }
 .feedback-intro p {
   font-size: clamp(17px, 1.35vw, 22px);
@@ -967,13 +948,17 @@ dialog h2 {
   .feedback-intro {
     display: contents;
   }
-  #review-list {
-    grid-row: 3;
+  .review-feed {
+    grid-row: 2;
+    height: clamp(560px, 74svh, 720px);
+    /* Yandex lays out its review feed between 300 and 760 CSS pixels. */
+    width: clamp(100%, 320px, 100% + 2 * var(--pad) - 4px);
+    max-width: 760px;
   }
   .feedback-intro a {
     justify-self: start;
   }
-  #reviews .feedback-intro .link,
+  .feedback-intro .link,
   .feedback-intro p,
   .feedback-intro h2 {
     margin: 0;
@@ -1197,9 +1182,6 @@ footer {
   }
   #works strong {
     font-size: 20px;
-  }
-  #reviews .link {
-    margin-top: 8px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
