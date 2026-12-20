@@ -4,6 +4,8 @@
 :root {
   --pad: clamp(28px, 6.1vw, 140px);
   --gap: 22px;
+  --header-height: 74px;
+  scroll-padding-top: var(--header-height);
   --ink: #1d1d1f;
   --soft: #f5f5f7;
   scroll-behavior: smooth;
@@ -119,17 +121,31 @@ footer,
   align-items: center;
   justify-content: space-between;
 }
-header,
 .hero-foot {
   position: absolute;
   left: var(--pad);
   right: var(--pad);
 }
 header {
+  --inset: var(--pad);
+  position: sticky;
   top: 0;
-  height: 74px;
+  height: var(--header-height);
+  padding-inline: var(--inset);
   z-index: 3;
-  border-bottom: 1px solid #ffffff27;
+  transition:
+    transform 0.22s ease,
+    background-color 0.22s ease;
+}
+header::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--inset) 0;
+  height: 1px;
+  background: #ffffff27;
+}
+header[data-position="hidden"]:not(.open):not(:has(:focus-visible)) {
+  transform: translateY(-100%);
 }
 .brand,
 .pill,
@@ -600,8 +616,7 @@ dialog h2 {
     display: none;
     position: absolute;
     top: 100%;
-    left: 0;
-    right: 0;
+    inset-inline: var(--inset);
     background: #191611f7;
     padding: 15px 28px;
     border-radius: 20px;
@@ -638,9 +653,7 @@ dialog h2 {
   :root {
     --pad: 6vw;
     --gap: 14px;
-  }
-  header {
-    height: 78px;
+    --header-height: 78px;
   }
   .brand {
     font-size: 21px;

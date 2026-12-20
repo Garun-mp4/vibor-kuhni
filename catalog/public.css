@@ -4,23 +4,26 @@
   --muted: #606065;
   --rule: #dedee2;
 }
-#mast {
-  display: contents;
+#mast header {
+  position: fixed;
+  inset-inline: 0;
+  color: white;
 }
-.mast {
-  position: relative;
-  padding-inline: var(--edge);
+#mast header:not([data-position="top"]) {
+  background-color: #201d19f7;
 }
-.mast header {
-  position: relative;
-  inset: auto;
-  border-color: var(--rule);
+#root > header {
+  --inset: var(--edge);
+  background-color: white;
 }
-.mast .brand img {
+#root > header::after {
+  background: var(--rule);
+}
+#root > header .brand img {
   filter: brightness(0.12);
 }
-.mast nav a:after,
-.mast #burger span {
+#root > header nav a:after,
+#root > header #burger span {
   background: currentColor;
 }
 .quickCatalog,

@@ -81,7 +81,35 @@ function useCatalog() {
     },
   };
 }
+function useHeaderPosition() {
+  const [position, setPosition] = useState("top");
+  useLayoutEffect(() => {
+    let pivot = 0;
+    let hidden = false;
+    function update() {
+      const root = document.documentElement;
+      const bottom = root.scrollHeight - root.clientHeight;
+      const y = Math.max(0, Math.min(scrollY, bottom));
+      // Measure from the last turn so slow scrolling counts and small jolts don't.
+      if (y === 0 || pivot - y >= 10) {
+        hidden = false;
+        pivot = y;
+      } else if (y - pivot >= 24) {
+        hidden = true;
+        pivot = y;
+      } else {
+        pivot = hidden ? Math.max(pivot, y) : Math.min(pivot, y);
+      }
+      setPosition(hidden ? "hidden" : y < 24 ? "top" : "visible");
+    }
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+  return position;
+}
 function Header({ db }) {
+  const position = useHeaderPosition();
   const [open, toggle] = useState(false);
   const hasPartners = db?.factories.length;
   useEffect(() => {
@@ -101,6 +129,7 @@ function Header({ db }) {
   }, [open]);
   return (
     <header
+      data-position={position}
       className={open ? "open" : ""}
       onBlur={(e) => {
         if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))
@@ -336,9 +365,7 @@ function App() {
         <Home {...state} />
       ) : (
         <>
-          <div className="mast">
-            <Header db={db} />
-          </div>
+          <Header db={db} />
           <main className="shop">
             {guide ? (
               <Guide />

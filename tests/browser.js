@@ -128,6 +128,7 @@ const stop = () =>
     host.server.closeAllConnections();
   });
 try {
+  await checkHeader();
   if (!process.env.SKIP_SHOTS) await publicShots();
   await publicPaths();
   await emptyShop();
@@ -493,6 +494,39 @@ try {
   await browser.close();
   await stop();
   await rm(home, { recursive: true, force: true });
+}
+async function checkHeader() {
+  const scroll = async (top, visible) => {
+    await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), top);
+    await page.waitForFunction((visible) => {
+      const rect = document.querySelector("header").getBoundingClientRect();
+      return visible ? rect.top === 0 : rect.bottom <= 0;
+    }, visible);
+  };
+  for (const [path, size] of [
+    ["/", sizes[2]],
+    ["/catalog/", sizes[0]],
+  ]) {
+    await resize(size);
+    await go(path);
+    await loc(".categories, .tile").first().waitFor();
+    await scroll(0, true);
+    await scroll(540, false);
+    await scroll(510, true);
+    if (path === "/") {
+      await click("Меню");
+      await scroll(720, true);
+      await loc("nav").waitFor();
+      await loc('nav a[href="/#projects"]').click();
+      await loc("nav").waitFor({ state: "hidden" });
+    } else {
+      await scroll(640, false);
+      await key("Tab");
+      await loc("header .brand:focus-visible").waitFor();
+      await scroll(640, true);
+    }
+    await scroll(0, true);
+  }
 }
 async function publicShots() {
   await page.emulateMedia({ reducedMotion: "reduce" });
